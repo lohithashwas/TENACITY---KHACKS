@@ -44,4 +44,6 @@ $('toggle').onclick=()=>{$('settings').hidden=!$('settings').hidden;};
 $('settings').onsubmit=async e=>{e.preventDefault();try{await api('/api/bolna/settings',{key:$('key').value.trim(),agentId:$('agentId').value.trim(),from:$('from').value.trim()});$('key').value='';$('settings').hidden=true;message('Kavya connected.');await refresh();}catch(err){message(err.message,true);}};
 $('enableSummary').onclick=async()=>{try{await api('/api/bolna/summary',{});await refresh();}catch(err){message(err.message,true);}};
 $('refresh').onclick=refresh;
+$('download').onclick=()=>{if(!selected)return;const url=URL.createObjectURL(new Blob([JSON.stringify(selected,null,2)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download=`${selected.patient_id}-${selected.id}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+$('reconcile').onsubmit=async e=>{e.preventDefault();try{await api('/api/followups/reconcile',{id:selectedId,execution_id:$('executionId').value.trim()});await refresh();}catch(err){message(err.message,true);}};
 refresh();setInterval(refresh,12000);
