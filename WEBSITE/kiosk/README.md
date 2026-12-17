@@ -74,3 +74,14 @@ services remain outside the frontend. Missing or mismatched measurements are
 kept unavailable instead of being substituted with generated clinical values.
 Run `npm run test:history` for snapshot retention, patient attribution, duplicate
 handling and account-isolation checks with mocked readings.
+
+## Appointments and clinician workspace
+
+`/appointments` provides a browser-local appointment planner with booking and
+cancellation controls. `/doctor`, `/doctor/patients` and `/doctor/appointments`
+provide the clinician overview, sample patient directory and schedule. Patient
+and clinician message screens share the same conversation component.
+
+Appointment requests and composed messages in this frontend are local previews;
+they do not confirm clinician availability, create video sessions or send
+messages through the medication follow-up API in the repository's `BACKEND`.
