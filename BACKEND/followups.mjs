@@ -1,6 +1,6 @@
 import {readFile,writeFile,rename,mkdir} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
-import {normalizePatientData} from './patients.mjs';
+import {normalizePatientData,medicationResults} from './medicine-results.mjs';
 const terminal=new Set(['completed','no-answer','busy','failed','canceled','cancelled','stopped','error','balance-low']);
 export function contextFor(patient, medicineId='all') {
   const medicines=medicineId==='all'?patient.medicines:patient.medicines.filter(m=>m.id===medicineId);
@@ -30,11 +30,11 @@ export function createFollowupStore({bolna,root=new URL('./data/',import.meta.ur
       const medicines=medicineId==='all'?patient.medicines:patient.medicines.filter(m=>m.id===medicineId);
       if(medicines.length>2)throw Error('This version supports up to two medicines in a call. Select a single medicine or extend extraction slots.');
       const record={id,patient_id:patient.id,patient_name:patient.name,patient_name_tamil:patient.name_tamil,phone:patient.phone,medicine_id:medicineId,medicines_to_review:structuredClone(medicines),medicine_plan:variables.medication_plan,created_at:new Date().toISOString(),status:'submitting',execution_id:null,summary:'',transcript:'',extracted_data:null};
-
+      record.result=medicationResults(record,null);
       records.push(record);await save();
       try{const result=await bolna.call(patient.phone,{...variables,followup_id:id});record.execution_id=result.id||null;record.status=record.execution_id?'queued':'unknown';record.error=record.execution_id?'':'Accepted without an execution ID. Check Bolna Call History; do not retry blindly.';}
       catch(error){record.status=/status unknown/i.test(error.message)?'unknown':'rejected';record.error=error.message;await save();throw error;}
-await save();lastSync=0;return structuredClone(record);
+      record.result=medicationResults(record,null);await save();lastSync=0;return structuredClone(record);
     });},
     async sync(){
       if(syncing)return syncing;if(Date.now()-lastSync<12000)return;
@@ -43,13 +43,13 @@ await save();lastSync=0;return structuredClone(record);
           if(!r.execution_id || (terminal.has(r.status)&&r.finalized))continue;
           try{const call=await bolna.detail(r.execution_id);r.status=call.status;r.transcript=call.transcript;r.summary=call.summary;r.extracted_data=call.extractedData;r.duration=call.duration;r.reason=call.reason;r.error=call.error;r.updated_at=new Date().toISOString();
             // Completed calls may receive summaries a little later. Keep polling until present.
-            delete r.sync_error;
-            r.finalized=terminal.has(call.status)&&(call.status!=='completed'||!!call.summary);changed=true;
+            r.result=medicationResults(r,call.extractedData);delete r.sync_error;
+            r.finalized=terminal.has(call.status)&&(call.status!=='completed'||(!!call.summary&&r.result.processing_status==='ready'));changed=true;
           }catch(error){r.sync_error=error.message;changed=true;}
         }
         if(changed)await save();lastSync=Date.now();
       }).finally(()=>{syncing=null;});return syncing;
     },
-    async reconcile(id,executionId){return exclusive(async()=>{await load();const r=records.find(r=>r.id===id);if(!r)throw Error('Follow-up not found.');if(!['unknown','submitting'].includes(r.status))throw Error('This follow-up already has a known state.');const call=await bolna.detail(executionId);if(call.to!==r.phone)throw Error('Call phone number does not match this follow-up.');r.execution_id=executionId;r.status=call.status;r.summary=call.summary;r.transcript=call.transcript;r.error=call.error;r.extracted_data=call.extractedData;await save();return r;});}
+    async reconcile(id,executionId){return exclusive(async()=>{await load();const r=records.find(r=>r.id===id);if(!r)throw Error('Follow-up not found.');if(!['unknown','submitting'].includes(r.status))throw Error('This follow-up already has a known state.');const call=await bolna.detail(executionId);if(call.to!==r.phone)throw Error('Call phone number does not match this follow-up.');r.execution_id=executionId;r.status=call.status;r.summary=call.summary;r.transcript=call.transcript;r.error=call.error;r.extracted_data=call.extractedData;r.result=medicationResults(r,call.extractedData);await save();return r;});}
   };
 }
