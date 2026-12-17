@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.0",
+  "session_id": "example0session",
+  "patient_id": "P-001",
+  "exam": {
+    "id": "eye",
+    "title": "Eye examination"
+  },
+  "status": "partial",
+  "ended_reason": "patient_ended",
+  "started_at": "2026-12-16T21:13:43+00:00",
+  "ended_at": "2026-12-16T21:13:43+00:00",
+  "duration_s": 0.0,
+  "consent": {
+    "given": true,
+    "at": "2026-12-16T21:13:43+00:00"
+  },
+  "software": {
+    "name": "phcc-guidance",
+    "version": "0.6.0"
+  },
+  "steps": [
+    {
+      "id": "centre",
+      "title": "Look at the dot",
+      "output": "both_centre",
+      "status": "completed",
+      "note": null,
+      "rejected_captures": 0,
+      "broken_holds": 0,
+      "seconds": 0.6
+    },
+    {
+      "id": "left_eye",
+      "title": "Left eye",
+      "output": "left_eye",
+      "status": "not_done"
+    }
+  ],
+  "images": [
+    {
+      "label": "both_centre",
+      "step": "centre",
+      "file": "images/both_centre.jpg",
+      "full_frame_file": "images/both_centre_full.jpg",
+      "attempt": 1,
+      "quality": {
+        "brightness": 120.6,
+        "contrast": 40.8,
+        "sharpness": 2286.4
+      },
+      "quality_ok": true,
+      "note": null,
+      "details": {
+        "label": "both_centre",
+        "attempt": 1,
+        "accepted": true,
+        "quality_ok": true,
+        "eye": "both",
+        "eye_open": 0.3,
+        "head_yaw": 0.5,
+        "target": [
+          0.5,
+          0.5
+        ],
+        "gaze_verified": false,
+        "roi_px": [
+          523,
+          108
+        ],
+        "frame_px": [
+          1280,
+          720
+        ],
+        "timestamp": 1797455623.234251
+      }
+    }
+  ],
+  "measurements": [],
+  "flags": [
+    "ended_early",
+    "gaze_not_confirmed:both_centre",
+    "staff_called"
+  ],
+  "staff_assist": [
+    {
+      "id": 1,
+      "requested_at": "1970-01-01T00:00:01+00:00",
+      "step": "left_eye",
+      "status": "open"
+    }
+  ],
+  "notes": [
+    "Phase 1 acquisition only: nothing in this record is a diagnosis.",
+    "Image files are unmirrored, as the camera saw them (the patient's left is on the right of the picture)."
+  ]
+}
