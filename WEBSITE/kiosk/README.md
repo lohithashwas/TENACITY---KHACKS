@@ -46,3 +46,17 @@ connected. Malformed or unavailable browser storage is treated as signed out.
 
 Run `npm run test:session` to check preview session parsing, workspace routing,
 malformed storage and supported registration roles.
+
+## Patient dashboard and screening
+
+`/portal` displays the patient overview, health-check progress, browser-local
+medicine records and ABHA reference. `/screening` provides guided questionnaires
+and saves completed summaries in this browser. Results support health awareness;
+they are not diagnoses. The shared copy and speech helpers support the guided
+questionnaire components.
+
+Device widgets call same-origin `/api/vitals`, `/api/blood-pressure`,
+`/api/temperature`, `/api/bp-control` and `/api/temperature-control`. This frontend
+does not include those backend handlers or Firebase credentials. Without a
+compatible API, readings and control state remain unavailable. The kiosk map's
+sample stations are labelled as examples rather than verified care facilities.
