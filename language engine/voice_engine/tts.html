@@ -1,0 +1,84 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Text to Speech Test</title>
+<style>
+:root{color-scheme:light dark}
+body{font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:auto;padding:20px}
+button,select,textarea{font:inherit;padding:8px 12px}
+textarea{width:100%;box-sizing:border-box}
+audio{width:100%}
+pre{white-space:pre-wrap;border:1px solid #8886;padding:10px}
+</style>
+<h1>Voice Engine: text to speech</h1>
+<p><label>Language <select id="lang">
+<option value="ta">Tamil</option><option value="en">English</option><option value="hi">Hindi</option>
+<option value="te">Telugu</option><option value="ml">Malayalam</option><option value="kn">Kannada</option>
+</select></label>
+<label>Voice <select id="voice"></select></label>
+<label>Speed <select id="pace"><option value="slow">Slow</option><option value="normal" selected>Normal</option><option value="fast">Fast</option></select></label></p>
+<p><label>Engine <select id="mode"><option value="fast">Fast</option>
+<option value="natural">Natural (slow)</option></select></label></p>
+<p><label>Text<textarea id="text" rows="4">வணக்கம். உங்களுக்கு எப்படி உதவலாம்?</textarea></label></p>
+<p><button id="go">Speak</button> <span id="status" role="status"></span></p>
+<audio id="player" controls></audio>
+<pre id="json"></pre>
+<script>
+const $ = id => document.getElementById(id);
+const VOICES = {ta: ['Jaya', 'Kavitha'], en: ['Mary', 'Thoma'], hi: ['Divya', 'Rohit'],
+  te: ['Lalitha', 'Prakash'], ml: ['Anjali', 'Harish'], kn: ['Suresh', 'Anu']};
+const fill = () => $('voice').replaceChildren(...VOICES[$('lang').value].map(v => new Option(v)));
+$('lang').onchange = fill;
+fill();
+const toggle = () => $('voice').disabled = $('pace').disabled = $('mode').value === 'fast';
+$('mode').onchange = toggle;
+toggle();
+// Split into sentences (long ones at commas) so the first part plays early.
+function pieces(text) {
+  const out = [];
+  for (const sentence of text.trim().split(/(?<=[.!?।])\s+/)) {
+    let part = '';
+    for (const clause of sentence.split(/(?<=[,;:])\s+/)) {
+      part += (part ? ' ' : '') + clause;
+      if (part.length >= 40) { out.push(part); part = ''; }
+    }
+    if (part) out.push(part);
+  }
+  return out;
+}
+
+let queue = [];
+function playNext() {
+  const p = $('player');
+  if (queue.length && (p.ended || p.paused)) { p.src = queue.shift(); p.play().catch(() => {}); }
+}
+$('player').onended = playNext;
+
+$('go').onclick = async () => {
+  $('go').disabled = true;
+  queue = [];
+  $('player').pause();
+  const start = performance.now(), seconds = () => ((performance.now() - start) / 1000).toFixed(1);
+  const list = pieces($('text').value), results = [];
+  const choice = {language: $('lang').value, voice: $('voice').value, pace: $('pace').value, mode: $('mode').value};
+  let first;
+  try {
+    for (let i = 0; i < list.length; i++) {
+      $('status').textContent = `Generating part ${i + 1} of ${list.length}...`;
+      const res = await fetch('/speak', {method: 'POST', headers: {'X-Voice': '1'},
+        body: JSON.stringify({text: list[i], ...choice})});
+      const data = await res.json();
+      results.push(data);
+      $('json').textContent = JSON.stringify(results, null, 2);
+      if (data.error) throw new Error(data.error.message);
+      first ??= seconds();
+      queue.push('/' + data.audio.path);
+      playNext();
+    }
+    $('status').textContent = `First audio after ${first} s, all done in ${seconds()} s`;
+  } catch (e) {
+    $('status').textContent = 'Failed: ' + e.message;
+  }
+  $('go').disabled = false;
+};
+</script>

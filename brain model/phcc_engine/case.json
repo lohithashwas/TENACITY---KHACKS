@@ -1,0 +1,10 @@
+{
+  "patient_id": "P001",
+  "age": 58,
+  "exam_date": "2026-12-18",
+  "consultation": {"symptoms": ["blurred vision"], "factors": {"smoking": false}},
+  "results": {
+    "retina": {"image": "retina.jpg",
+      "scores": {"No DR": 8, "Mild DR": 22, "Moderate DR": 81, "Severe DR": 30, "Proliferative DR": 6}}
+  }
+}

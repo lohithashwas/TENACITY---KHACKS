@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff screen</title>
+<style>
+  :root { --ink:#12303a; --paper:#f1f5f3; --line:#cddad5; --warn:#a16207; font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif; }
+  body { margin:0; background:var(--paper); color:var(--ink); }
+  header { padding:16px 28px; background:#fff; border-bottom:2px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+  h1 { font-size:1.2rem; margin:0; }
+  main { max-width:820px; margin:24px auto; padding:0 20px; }
+  .req { background:#fdf6e3; border:2px solid var(--warn); border-radius:14px; padding:18px 22px; margin-bottom:14px; display:flex; gap:20px; align-items:center; justify-content:space-between; }
+  .req strong { font-size:1.25rem; display:block; margin-bottom:4px; }
+  .req span { color:#5b6f76; }
+  button { font:inherit; font-weight:600; padding:12px 20px; border-radius:10px; border:2px solid var(--ink); background:#fff; cursor:pointer; }
+  button:focus-visible { outline:4px solid #0f5c73; outline-offset:2px; }
+  .empty { color:#5b6f76; font-size:1.1rem; padding:30px 0; }
+</style></head>
+<body>
+<header><h1>Staff screen: patients asking for help</h1><button id="snd">Turn on alert sound</button></header>
+<main><div id="list"></div></main>
+<script>
+let ctx = null, known = new Set();
+document.getElementById('snd').onclick = () => { ctx = new (window.AudioContext || window.webkitAudioContext)(); beep(); document.getElementById('snd').textContent = 'Alert sound on'; };
+function beep() { if (!ctx) return; const o = ctx.createOscillator(), g = ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value = 880; g.gain.value = .15; o.start(); o.stop(ctx.currentTime + .3); }
+async function ack(id) { await fetch('/api/assist/' + id + '/ack', {method: 'POST'}); poll(); }
+async function poll() {
+  const rs = await (await fetch('/api/assist/open')).json();
+  if (rs.some(r => !known.has(r.id))) beep();
+  rs.forEach(r => known.add(r.id));
+  document.getElementById('list').innerHTML = rs.length ? rs.map(r => `
+    <div class="req"><div><strong>${r.exam_title || r.exam}: ${r.step_title || r.step}</strong>
+    <span>${new Date(r.ts * 1000).toLocaleTimeString()} &middot; ${r.message || 'Patient pressed Call staff'}</span></div>
+    <button onclick="ack(${r.id})">I am going</button></div>`).join('') : '<p class="empty">No one is waiting for help.</p>';
+}
+setInterval(poll, 2000); poll();
+</script></body></html>
