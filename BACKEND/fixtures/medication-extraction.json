@@ -1,0 +1,105 @@
+{
+  "extracted_data": {
+    "Medikit Medication Follow-up": {
+      "patient_confirmed": {
+        "subjective": null,
+        "objective": "yes",
+        "confidence": 1,
+        "confidence_label": "High",
+        "reasoning_subjective": null,
+        "reasoning_objective": "The user explicitly said 'Yes, I am Arun Kumar' when asked about their identity.",
+        "validation": null,
+        "status": "completed",
+        "status_reason": null
+      },
+      "medicine_1_status": {
+        "subjective": null,
+        "objective": "taken",
+        "confidence": 1,
+        "confidence_label": "High",
+        "reasoning_subjective": null,
+        "reasoning_objective": "The patient explicitly said 'Yes, I took it before breakfast' in response to taking Pantoprazole.",
+        "validation": null,
+        "status": "completed",
+        "status_reason": null
+      },
+      "medicine_1_answer": {
+        "subjective": "The patient said they took Pantoprazole before breakfast.",
+        "objective": null,
+        "confidence": 1,
+        "confidence_label": "High",
+        "reasoning_subjective": "The patient clearly confirmed they have taken Pantoprazole and specified the timing 'before breakfast'.",
+        "reasoning_objective": null,
+        "validation": null,
+        "status": "completed",
+        "status_reason": null
+      },
+      "medicine_2_status": {
+        "subjective": null,
+        "objective": "not_taken",
+        "confidence": 1,
+        "confidence_label": "High",
+        "reasoning_subjective": null,
+        "reasoning_objective": "The patient explicitly said 'No, I have not taken that yet' regarding Metformin.",
+        "validation": null,
+        "status": "completed",
+        "status_reason": null
+      },
+      "medicine_2_answer": {
+        "subjective": "The patient has not taken Metformin yet.",
+        "objective": null,
+        "confidence": 1,
+        "confidence_label": "High",
+        "reasoning_subjective": "The patient clearly stated they have not taken Metformin yet.",
+        "reasoning_objective": null,
+        "validation": null,
+        "status": "completed",
+        "status_reason": null
+      },
+      "issues_reported": {
+        "subjective": null,
+        "objective": "yes",
+        "confidence": 1,
+        "confidence_label": "High",
+        "reasoning_subjective": null,
+        "reasoning_objective": "The patient reported having mild nausea since this morning when asked about problems or difficulties.",
+        "validation": null,
+        "status": "completed",
+        "status_reason": null
+      },
+      "issues_description": {
+        "subjective": "The patient has had mild nausea since this morning.",
+        "objective": null,
+        "confidence": 1,
+        "confidence_label": "High",
+        "reasoning_subjective": "The patient specifically mentioned mild nausea starting from the morning as the issue.",
+        "reasoning_objective": null,
+        "validation": null,
+        "status": "completed",
+        "status_reason": null
+      },
+      "callback_requested": {
+        "subjective": null,
+        "objective": "yes",
+        "confidence": 1,
+        "confidence_label": "High",
+        "reasoning_subjective": null,
+        "reasoning_objective": "The patient explicitly said 'Yes please' when asked about a care-team callback.",
+        "validation": null,
+        "status": "completed",
+        "status_reason": null
+      },
+      "opt_out_requested": {
+        "subjective": null,
+        "objective": "no",
+        "confidence": 1,
+        "confidence_label": "High",
+        "reasoning_subjective": null,
+        "reasoning_objective": "There was no indication or request by the patient to not be called again.",
+        "validation": null,
+        "status": "completed",
+        "status_reason": null
+      }
+    }
+  }
+}
