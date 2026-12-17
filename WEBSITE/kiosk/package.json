@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test:session": "node --test tests/frontend-session.test.mjs"
   },
   "dependencies": {
     "@echogarden/espeak-ng-emscripten": "0.3.5",

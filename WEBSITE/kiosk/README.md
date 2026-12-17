@@ -26,6 +26,23 @@ npm run dev
 ```
 
 Open `http://localhost:3000`. Use `npm run build` to validate the production build
-and `npm start` to serve it. Account and portal navigation targets `/signin`,
-`/register` and `/signin?role=doctor`; their route implementations are separate
-from the landing page.
+and `npm start` to serve it.
+
+## Account access and workspace navigation
+
+`/signin` provides patient, clinician and administrator preview accounts.
+`/register` creates patient or clinician records in this browser. Sign-in opens
+the matching `/portal`, `/doctor` or `/admin` workspace. The shared portal shell
+provides role-specific navigation, mobile navigation, care shortcuts and sign-out.
+The workspace entry pages display the current profile; feature links connect to
+their respective patient, clinician and operations screens.
+
+Preview account and session state use localStorage, including the original
+prototype's browser-local registration passwords. Use sample credentials only.
+These client-side role checks are navigation controls, not server authentication
+or permission to access clinical data. Production identity, password handling and
+API authorisation must be supplied by the backend. Password recovery is not
+connected. Malformed or unavailable browser storage is treated as signed out.
+
+Run `npm run test:session` to check preview session parsing, workspace routing,
+malformed storage and supported registration roles.

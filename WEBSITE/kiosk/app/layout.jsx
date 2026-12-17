@@ -1,5 +1,6 @@
 import './globals.css';
 import './card-tap-welcome.css';
+import './account.css';
 
 export const metadata = {
   title: 'MediKit | Connected preventive care',
