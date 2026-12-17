@@ -1,0 +1,5 @@
+.env
+images/
+output/
+history.db
+__pycache__/

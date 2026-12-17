@@ -55,6 +55,9 @@ def render(r, audience, summary=None):
         else:
             flag = "above" if f["flagged"] else "not above"
             out.append(f"<p>Top model label: <b>{e(f['top'])}</b>, score {f['score']} ({flag} display threshold; not a disease probability)</p>")
+        src = f.get("source")
+        if src and audience != "patient":
+            out.append("<p><small>Model " + e(str(src.get("model"))) + " · job " + e(str(src.get("job"))) + " · processed " + e(str(src.get("processed_at"))) + "</small></p>")
         if audience == "doctor":
             out.append("<details><summary>All scores</summary>" + ul([f"{e(k)}: {v}" for k, v in f["all_scores"]]) + "</details>")
         out.append(why(f["explanation"], audience))

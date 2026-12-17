@@ -641,6 +641,7 @@ Where the two differ, the code follows section 14.
 | 18 Dec 2026 | Notes updated, run scripts added | This section, `run.py`, `add_history.py`, `case.json` |
 | 18 Dec 2026 | Qwen3.5 4B chosen to try; model layer and architecture added | `llm.py`, section 19 |
 | 18 Dec 2026 | One-click Windows setup added | `START.bat`, not yet tested on Windows |
+| 18 Dec 2026 | Supabase connection added: results and images read from `prediction_jobs` and the `medical-images` bucket | `supa.py`, `.env.example`, section 20; tested only against a simulated server |
 
 ## 14. Implementation status
 
@@ -652,11 +653,12 @@ Where the two differ, the code follows section 14.
 | Medical knowledge (4) | Partly | 4 topics in `knowledge.json`, local only, not clinician-approved |
 | Clinical correlation (5) | Partly | Text matching of factors; no urgency levels |
 | Three reports (6) | Partly | Draft HTML; sections need review |
-| Images (7) | Partly | Embedded if the file exists; no quality or type check |
+| Images (7) | Partly | Downloaded from Supabase and embedded in reports; no quality or type check |
+| Live model results | Partly | `supa.py`; not yet run against the real database |
 | Local language model (8) | Partly | `llm.py` written; not yet run with a real model |
 | Online retrieval (8) | Not started | |
 | Security and privacy (8) | Not started | No login, no encryption |
-| Testing and validation (9) | Started | 11 automated tests; no clinical validation |
+| Testing and validation (9) | Started | 15 automated tests; no clinical validation |
 
 Assumptions made: history records may lack date or status; the display
 threshold of 50 is a placeholder, not a validated value.
@@ -669,6 +671,9 @@ are US agencies.
 ## 15. What you need to do
 
 - [ ] Run the demo on the HP Victus (section 17).
+- [ ] **Change the Supabase password** (it was pasted into a chat) and **turn on row-level security** on the tables (the dashboard shows it disabled; see section 20).
+- [ ] Fill in `.env` with the email and password (see section 20).
+- [ ] Tell us how a result is linked to a patient (see section 20) and send a screenshot of `prediction_results`.
 - [ ] Install Ollama, try `--llm` and note speed and dropped summaries (section 19).
 - [ ] Share one real JSON output from each of the six models.
 - [ ] Check in each model's code whether scores are independent or sum to 100.
@@ -711,7 +716,7 @@ You need Python 3.9 or later. No extra packages.
 
 1. In `add_history.py`, edit the values, then run `python add_history.py`. Each run adds one record, so running it twice duplicates it.
 2. Edit `case.json`. Use the same `patient_id`. Put the image next to it as `retina.jpg`.
-3. Run `python run.py case.json`. Reports appear in `output\case`.
+3. Run `python run.py case.json`. Reports appear in `output\latest`.
 
 **Input rules**
 
@@ -777,3 +782,40 @@ Run the image classifiers before the summary step, not at the same time.
 
 **Status:** the code is tested with simulated model replies. It has not been
 run against a real Qwen model.
+
+
+## 20. Supabase connection
+
+**What the dashboard tables are.** `prediction_jobs` holds one row per image
+sent to a model: `input_label` (which model), `status` (pending, completed,
+or failed), `image_path` (file in the `medical-images` bucket),
+`predicted_class`, `confidence`, `result` (JSON with the scores),
+`model_name` and timestamps. The `prediction_results` tab has not been seen yet.
+
+**What `supa.py` does.**
+1. Reads the login from `.env` (never from the code).
+2. Signs in with the email and password, then reads the newest jobs.
+3. Per model, takes the latest *completed* job from the last 48 hours
+   (`--hours=N` changes this). Pending or failed jobs appear under
+   "Missing information".
+4. Reads scores from `result.probabilities`. If only `result.detected` exists
+   (as for the tongue), each detected label gets the job's overall confidence
+   and the report says so.
+5. Downloads each image and embeds it in the reports. Doctor reports also show
+   model name, job id and processing time.
+6. Age and consultation still come from `case.json`; history from `history.db`.
+
+**Setup.** `START.bat` opens Notepad with `.env` on first run. Fill in
+`SUPABASE_USER_EMAIL` and `SUPABASE_USER_PASSWORD`. Keep the file private.
+
+**Run by hand:** `python run.py case.json --supabase [--llm]`.
+
+**Security.** Row-level security is off on the tables, so anyone holding the
+project's public key may be able to read patient data. Turn it on and add
+policies before real use. Rotate the password that was shared in chat.
+
+**Open points.** The table has no patient column, so results are matched to a
+patient by time window, or by `metadata.patient_id` if you start saving it.
+Two people testing within 48 hours would be mixed up. Scores are assumed to
+be percentages (0-100), as in the examples seen. Burn/injury and retina jobs
+have not been seen yet.

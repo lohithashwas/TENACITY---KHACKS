@@ -61,7 +61,7 @@ def check_factor(terms, consult, hist):
 
 def explain(model, label, case, hist):
     for topic in KB.values():
-        if label not in topic["labels"].get(model, []):
+        if label.lower() not in [l.lower() for l in topic["labels"].get(model, [])]:
             continue
         consult = case.get("consultation", {})
         factors = {n: check_factor(t, consult, hist) for n, t in topic["factors"].items()}
@@ -86,25 +86,26 @@ def build_record(case, db):
         scores = result["scores"]
         ranked = sorted(scores.items(), key=lambda kv: -kv[1])
         label, score = ranked[0]
-        if len(scores) != MODELS[model]:
+        if len(scores) != MODELS[model] and not result.get("partial"):
             missing.append(f"{model}: received {len(scores)} of {MODELS[model]} class scores")
         image = result.get("image")
         if not image or not Path(image).is_file():
             missing.append(f"{model}: original image unavailable")
             image = None
-        flagged = label not in NORMAL and score >= FLOOR
+        flagged = label.lower() not in {n.lower() for n in NORMAL} and score >= FLOOR
         info = None
         if flagged and model != "tongue":
             info = explain(model, label, case, hist)
             if not info:
                 missing.append(f"{model}/{label}: no sourced medical knowledge yet")
         findings.append({"model": model, "top": label, "score": score, "flagged": flagged,
-                         "all_scores": ranked, "image": image, "explanation": info})
+                         "all_scores": ranked, "image": image, "explanation": info, "source": result.get("source")})
         if flagged and label == "conjunctivitis":
             w = KB["conjunctivitis"]["warnings"]
             hit = sorted(signs & set(w["signs"]))
             if hit:
                 alerts.append({"text": "See a doctor: " + ", ".join(hit), "url": w["url"]})
+    missing += case.get("notes", [])
     if case.get("age") is None: missing.append("Age not recorded")
     if not hist: missing.append("No previous history found")
     return {"patient_id": case["patient_id"], "exam_date": case["exam_date"],
