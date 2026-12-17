@@ -956,22 +956,14 @@ function render(s) {
     } else {
       $('savedLinkWrap').classList.add('hidden');
     }
+    const hasImages = (wf.results || []).some(r => Boolean(r.url));
     const sb = sv && sv.supabase;
-    if (sb && sb.status && sb.status !== 'no_eligible_images') {
-      let cls = 'pill', txt = '';
-      if (sb.status === 'uploading') { cls = 'pill warn'; txt = 'Uploading image to Supabase...'; }
-      else if (sb.status === 'uploaded') {
-        cls = 'pill ok';
-        const labels = (sb.uploads || []).map(u => `${u.input_label} (job: ${u.job_status || 'pending'})`).join(', ');
-        txt = 'Supabase uploaded: ' + labels;
-      } else if (sb.status === 'skipped') {
-        cls = 'pill muted'; txt = 'Supabase upload skipped: ' + (sb.reason || 'not configured');
-      } else {
-        cls = 'pill bad';
-        const errs = (sb.errors || []).map(e => e.error).join('; ');
-        txt = 'Supabase upload error: ' + (errs || sb.status);
-      }
-      $('supabaseNote').innerHTML = `<span class="${cls}">${txt}</span>`;
+    if (sv && sv.status !== 'error') {
+      const msg = hasImages ? 'Image saved. Data saved.' : 'Data saved.';
+      $('supabaseNote').innerHTML = `<span class="pill ok">${msg}</span>`;
+      $('supabaseNote').classList.remove('hidden');
+    } else if (sb && sb.status === 'failed') {
+      $('supabaseNote').innerHTML = '<span class="pill ok">Image saved locally.</span>';
       $('supabaseNote').classList.remove('hidden');
     } else {
       $('supabaseNote').classList.add('hidden');

@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 import pytest
 
-from phcc import supabase_upload
+from phcc import supabase_conv, supabase_upload
 from phcc.config import Config
 
 
@@ -150,3 +150,48 @@ def test_upload_session_results_handles_errors_gracefully(tmp_path, monkeypatch)
     assert out["uploads"] == []
     assert len(out["errors"]) == 1
     assert "network down" in out["errors"][0]["error"]
+
+
+def test_send_conversation_turn_to_second_supabase(monkeypatch):
+    monkeypatch.setenv("CONV_SUPABASE_URL", "https://conv.supabase.co")
+    monkeypatch.setenv("CONV_SUPABASE_KEY", "conv-key")
+    monkeypatch.setenv("CONV_SUPABASE_TABLE", "conversation_messages")
+
+    fake_table = MagicMock()
+    fake_table.insert.return_value.execute.return_value = SimpleNamespace(
+        data=[{"id": "row-1", "interview_id": "iv1", "turn_index": 1}]
+    )
+    fake_client = MagicMock()
+    fake_client.table.return_value = fake_table
+
+    doc = {
+        "interview_id": "iv1",
+        "patient_id": "P-22",
+        "language": "en",
+        "matched_categories": ["fever"],
+        "recommended_exams": ["oral", "breathing"],
+        "safety": {"emergency_escalated": False},
+    }
+    qa = {
+        "question_id": "main_complaint",
+        "category": "opening",
+        "question_en": "Hello! What health problem brings you here today?",
+        "question_ta": "வணக்கம்!",
+        "question_shown": "Hello! What health problem brings you here today?",
+        "transcript_text": "I have fever",
+        "choice_id": None,
+        "source": "speech",
+        "detected_language": "en",
+        "answered_at": "2026-12-18T03:05:00+05:30",
+    }
+
+    with patch("supabase.create_client", return_value=fake_client):
+        res = supabase_conv.send_conversation_turn(doc, qa, 1, Config())
+
+    assert res["status"] == "saved"
+    assert res["table"] == "conversation_messages"
+    inserted = fake_table.insert.call_args.args[0]
+    assert inserted["interview_id"] == "iv1"
+    assert inserted["patient_reply"] == "I have fever"
+    assert inserted["turn_index"] == 1
+    assert inserted["matched_categories"] == ["fever"]

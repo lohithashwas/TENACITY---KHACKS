@@ -37,6 +37,9 @@ class Config:
     supabase_bucket: str = "medical-images"
     supabase_table: str = "prediction_jobs"
 
+    # Second Supabase project for conversation Q&A messages (reduces load on main DB)
+    conv_supabase_table: str = "conversation_messages"
+
     # Call-staff trigger. Leave the URL empty until a real system exists; then every
     # request is POSTed there as JSON. See phcc/notify.py for the other hook points.
     assist_webhook_url: str = ""

@@ -15,6 +15,7 @@ import re
 import time
 import uuid
 
+from . import supabase_conv
 from .config import CONFIG, Config
 
 
@@ -642,7 +643,9 @@ class InterviewSession:
             self.current_question = None
             if on_emergency is not None:
                 on_emergency(self.to_dict())
+            doc = self.to_dict()
             self.save()
+            supabase_conv.sync_conversation_turn_async(doc, self.qa[-1], len(self.qa), self.cfg)
             return self.snapshot()
 
         # 2. If user answered "None / No other symptoms" during follow-up, don't re-route or add unrelated modules
@@ -680,7 +683,9 @@ class InterviewSession:
         else:
             self.current_question = None
             self.status = "ready"
+        doc = self.to_dict()
         self.save()
+        supabase_conv.sync_conversation_turn_async(doc, self.qa[-1], len(self.qa), self.cfg)
         return self.snapshot()
 
     def skip_question(self) -> dict:
@@ -691,7 +696,9 @@ class InterviewSession:
         else:
             self.current_question = None
             self.status = "ready"
+        doc = self.to_dict()
         self.save()
+        supabase_conv.sync_conversation_turn_async(doc, self.qa[-1], len(self.qa), self.cfg)
         return self.snapshot()
 
     def finish(self) -> dict:
