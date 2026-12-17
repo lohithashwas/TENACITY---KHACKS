@@ -1,8 +1,8 @@
-"""Wound, Burn, and Allergy / Skin photo acquisition with automatic body-part identification.
+"""Wound, Burn, and Allergy / Skin photo acquisition with automatic body-part identification and 3-2-1 countdown.
 
 Guides the patient to show the affected area inside the center target ring on camera, identifies the
 closest visible body part from MediaPipe pose/hand landmarks (e.g. left/right hand, forearm, face,
-shoulder, chest, leg), checks steadiness and quality, and saves the crop under:
+shoulder, chest, leg), counts down 3-2-1 with spoken cues, and saves the crop under:
   - wound   -> images/wound.jpg  (Supabase input_label: 'wound')
   - burn    -> images/burn.jpg   (Supabase input_label: 'burn')
   - allergy -> images/skin.jpg   (Supabase input_label: 'skin')
@@ -12,7 +12,7 @@ import math
 from ..acquisition import AcquireResult
 from ..config import CONFIG
 from ..observation import Observation
-from ..workflow import State, Step, Verdict
+from ..workflow import GuideUpdate, State, Step, Verdict
 
 # MediaPipe pose landmark names for body-part identification
 _POSE_PARTS = (
@@ -37,7 +37,6 @@ def identify_body_part(obs: Observation) -> tuple[str, tuple[float, float]]:
     cx, cy = 0.5, 0.5
     best_name, best_pt, best_d = "affected area", (cx, cy), 999.0
 
-    # Prefer hand landmarks if a hand is clearly held up near the center
     for hand in (obs.hands or []):
         hx = float(hand[:, 0].mean())
         hy = float(hand[:, 1].mean())
@@ -48,7 +47,6 @@ def identify_body_part(obs: Observation) -> tuple[str, tuple[float, float]]:
 
     p = obs.pose
     if p is not None:
-        # Check chest midpoint if both shoulders are visible
         if p[11][3] >= 0.5 and p[12][3] >= 0.5:
             mx = float((p[11][0] + p[12][0]) / 2)
             my = float((p[11][1] + p[12][1]) / 2 + 0.14)
@@ -68,9 +66,8 @@ def identify_body_part(obs: Observation) -> tuple[str, tuple[float, float]]:
 
 
 def _center_box_full(obs: Observation, frame_w: int, frame_h: int) -> tuple[int, int, int, int]:
-    """Square-ish region around the center target (covering ~45% width, ~65% height) for clear lesion capture."""
+    """Region around the center target (covering ~45% width, ~65% height) for clear lesion capture."""
     _, (nx, ny) = identify_body_part(obs)
-    # Keep box centered on the target area, nudged slightly toward the detected part
     cx = (0.65 * 0.5 + 0.35 * nx) * frame_w
     cy = (0.65 * 0.5 + 0.35 * ny) * frame_h
     half_w = 0.22 * frame_w
@@ -105,13 +102,51 @@ def _make_verify_area(area_noun: str, target_hint: str):
         part, _ = identify_body_part(obs)
         if obs.body_motion > CONFIG.body_max_motion:
             return Verdict(State.INCORRECT, f"Detected {part}. Please hold still.")
-        return Verdict(State.CORRECT, f"Detected {part}. Hold still to capture.")
+        return Verdict(State.CORRECT, f"Detected {part}. Get ready.")
     return verify
 
 
-def _make_area_steps(ctx, exam_kind: str, title: str, noun: str, output_label: str, target_hint: str):
-    instruction = f"Show the {noun} inside the circle on the screen and hold steady."
+class AreaCountdownGuide:
+    """3-2-1 spoken countdown before capturing the wound, burn, or allergy image."""
 
+    def __init__(self, acquire_fn, target_hint: str, countdown_s: float = 3.0):
+        self.acquire_fn = acquire_fn
+        self.target_hint = target_hint
+        self.countdown_s = countdown_s
+        self.started = None
+        self.last_count = None
+
+    def update(self, obs: Observation, now: float, quality_ok: bool, qmsg: str) -> GuideUpdate:
+        _draw_target_mark(obs, self.target_hint)
+        if self.started is None:
+            self.started = now
+        elapsed = max(now - self.started, 0.0)
+        rem = max(int(math.ceil(self.countdown_s - elapsed)), 0)
+        progress = min(elapsed / max(self.countdown_s, 0.1), 1.0)
+
+        if elapsed < self.countdown_s:
+            speak = ""
+            if rem != self.last_count and rem > 0:
+                self.last_count = rem
+                speak = f"Taking image in {rem}" if rem == int(self.countdown_s) else str(rem)
+            part, _ = identify_body_part(obs)
+            return GuideUpdate(
+                State.CORRECT,
+                f"Detected {part}. Taking image in {rem}...",
+                progress,
+                speak=speak,
+            )
+
+        res = self.acquire_fn(obs)
+        if res.ok:
+            return GuideUpdate(State.COMPLETED, "Photo captured.", 1.0, "Photo captured.", done=True, result=res)
+        return GuideUpdate(State.UNCERTAIN, res.message, 0.0, res.message, done=True, result=res)
+
+    def ui(self) -> dict:
+        return {"active": True, "kind": "area_countdown"}
+
+
+def _make_area_steps(ctx, exam_kind: str, title: str, noun: str, output_label: str, target_hint: str):
     def acquire(obs: Observation):
         if obs.frame_full is None:
             return AcquireResult(False, "I could not get a picture. Please try again.")
@@ -129,18 +164,27 @@ def _make_area_steps(ctx, exam_kind: str, title: str, noun: str, output_label: s
 
     return [
         Step(
-            exam_kind,
+            f"{exam_kind}_position",
             title,
-            instruction,
+            f"Show the {noun} inside the circle on the screen.",
             _make_verify_area(noun, target_hint),
-            1.5,
+            0.8,
             exam_kind,
             needs=("pose", "hand"),
-            acquire=acquire,
+            grace_s=0.4,
+            forgive_s=0.4,
+        ),
+        Step(
+            exam_kind,
+            "Capture photo (3, 2, 1)",
+            "Hold steady. Image is going to be taken in 3, 2, 1.",
+            lambda obs: Verdict(State.CORRECT),
+            0.0,
+            exam_kind,
+            needs=("pose", "hand"),
             output=output_label,
-            grace_s=0.6,
-            forgive_s=0.5,
-        )
+            controller=lambda attempt: AreaCountdownGuide(acquire, target_hint, countdown_s=3.0),
+        ),
     ]
 
 

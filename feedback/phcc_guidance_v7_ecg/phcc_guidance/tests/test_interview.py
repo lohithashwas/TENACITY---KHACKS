@@ -43,6 +43,22 @@ def test_bilingual_keyword_routing_including_wound_burn_allergy():
     assert interview.detect_symptoms("I have a cut wound on my hand")[0] == ["wound"]
     assert interview.detect_symptoms("I got a hot water burn on my arm")[0] == ["burn"]
     assert interview.detect_symptoms("I have an itchy skin allergy rash")[0] == ["allergy"]
+    assert interview.detect_symptoms("I have hand pain and leg pain")[0] == ["limb_pain"]
+
+
+def test_limb_pain_asks_side_and_routes_to_exam(tmp_path):
+    cfg = Config(capture_dir=tmp_path / "results", interview_dir=tmp_path / "interviews")
+    sess = interview.InterviewSession(cfg, language="en")
+    snap = sess.submit_answer("I have severe hand pain", source="speech")
+    assert snap["current_question"]["id"] == "limb_side"
+    assert [c["id"] for c in snap["current_question"]["choices"]] == ["ls_left", "ls_right", "ls_both", "none"]
+
+    snap = sess.submit_answer("Left side", source="choice", choice_id="ls_left")
+    assert snap["current_question"]["id"] == "limb_cause"
+
+    snap = sess.submit_answer("Burn or blister", source="choice", choice_id="lc_burn")
+    assert snap["status"] == "ready"
+    assert snap["recommended_exams"] == ["burn"]
 
 
 def test_symptom_modules_have_2_to_3_relevant_questions_with_none_option():
@@ -100,12 +116,27 @@ def test_wound_burn_allergy_exams_identify_body_part_and_capture(tmp_path):
 
     for exam_id, expected_label in (("wound", "wound"), ("burn", "burn"), ("allergy", "skin")):
         steps = EXAMS[exam_id]["build"](ctx)
-        assert len(steps) == 1 and steps[0].output == expected_label
+        assert len(steps) == 2 and steps[1].output == expected_label
         v = steps[0].verify(o)
         assert v.state == State.CORRECT and "right hand" in v.message
-        res = steps[0].acquire(o)
-        assert res.ok and res.data["label"] == expected_label
-        meta = json.loads((cfg.capture_dir / sid / res.data["meta_file"]).read_text())
+
+        # Step 2 runs 3-2-1 countdown and captures on completion
+        now = [0.0]
+        wf = Workflow(exam_id, exam_id, [steps[1]], cfg, lambda: now[0], store.log)
+        wf.start()
+        s3 = wf.update(o)
+        assert "3" in s3["message"] and s3["speak"] == "Taking image in 3"
+        now[0] = 1.2
+        s2 = wf.update(o)
+        assert "2" in s2["message"] and s2["speak"] == "2"
+        now[0] = 2.2
+        s1 = wf.update(o)
+        assert "1" in s1["message"] and s1["speak"] == "1"
+        now[0] = 3.1
+        wf.update(o)
+        assert wf.status == "completed"
+        assert wf.results[0]["label"] == expected_label
+        meta = json.loads((cfg.capture_dir / sid / wf.results[0]["meta_file"]).read_text())
         assert meta["body_part"] == "right hand"
         assert meta["input_label"] == expected_label
 

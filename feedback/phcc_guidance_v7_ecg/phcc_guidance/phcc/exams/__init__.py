@@ -126,6 +126,13 @@ TRIAGE_OPTIONS = [
         "exams": ["allergy"],
     },
     {
+        "id": "limb_pain_care",
+        "title": "Hand / Leg / Joint Pain",
+        "blurb": "Pain, sprain, or swelling in hand, arm, leg, or joint.",
+        "icon": "wound",
+        "exams": ["wound"],
+    },
+    {
         "id": "all",
         "title": "General Checkup (All Exams)",
         "blurb": "View every available station examination.",

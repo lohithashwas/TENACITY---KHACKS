@@ -51,6 +51,7 @@ OPENING_QUESTION = {
         {"id": "c_wound", "label": b("Wound or Injury", "காயம் / வெட்டு"), "category": "wound", "exams": ["wound"]},
         {"id": "c_burn", "label": b("Burn", "தீக்காயம்"), "category": "burn", "exams": ["burn"]},
         {"id": "c_allergy", "label": b("Allergy or Skin Rash", "அலர்ஜி / தோல் தடிப்பு"), "category": "allergy", "exams": ["allergy"]},
+        {"id": "c_limb", "label": b("Hand, Leg or Joint Pain", "கை, கால் அல்லது மூட்டு வலி"), "category": "limb_pain", "exams": ["wound"]},
         {"id": "c_other", "label": b("Something Else", "வேறு பிரச்சனை"), "category": "general", "exams": ["breathing", "oral", "eye", "ecg"]},
     ],
 }
@@ -394,6 +395,41 @@ SYMPTOM_MODULES = [
                     {"id": "alv1", "label": b("Skin rash only, no fever", "தோல் தடிப்பு மட்டும், காய்ச்சல் இல்லை")},
                     {"id": "alv2", "label": b("Also have fever", "காய்ச்சலும் உள்ளது"), "exams": ["allergy", "oral"]},
                     _none_choice(),
+                ],
+            },
+        ],
+    },
+    {
+        "id": "limb_pain",
+        "title": b("Hand, Leg or Joint Pain", "கை, கால் அல்லது மூட்டு வலி"),
+        "triage_id": "limb_pain_care",
+        "exams": ["wound"],
+        "keywords": (
+            "hand pain", "arm pain", "wrist pain", "finger pain", "shoulder pain", "elbow pain",
+            "leg pain", "knee pain", "ankle pain", "foot pain", "joint pain", "back pain", "neck pain",
+            "muscle pain", "body pain", "sprain", "swollen hand", "swollen leg",
+            "கை வலி", "கால் வலி", "மூட்டு வலி", "முதுகு வலி", "கழுத்து வலி", "உடல் வலி",
+            "kai vali", "kaal vali", "muttu vali", "mudhugu vali", "udal vali",
+        ),
+        "questions": [
+            {
+                "id": "limb_side",
+                "text": b("Which side is the pain on: left side, right side, or both sides?", "வலி எந்தப் பக்கத்தில் உள்ளது: இடது பக்கம், வலது பக்கம், அல்லது இரண்டு பக்கமுமா?"),
+                "choices": [
+                    {"id": "ls_left", "label": b("Left side", "இடது பக்கம்")},
+                    {"id": "ls_right", "label": b("Right side", "வலது பக்கம்")},
+                    {"id": "ls_both", "label": b("Both sides", "இரண்டு பக்கமும்")},
+                    _none_choice("Center / Back or neck", "நடுப் பகுதி / முதுகு அல்லது கழுத்து"),
+                ],
+            },
+            {
+                "id": "limb_cause",
+                "text": b("Is there a visible injury, burn, or skin swelling, or is it an internal ache?", "அங்கே காயம், தீக்காயம், அல்லது தோல் வீக்கம் தெரிகிறதா, அல்லது உள்ளே வலியா?"),
+                "choices": [
+                    {"id": "lc_wound", "label": b("Visible injury or swelling", "காயம் அல்லது வீக்கம் உள்ளது"), "exams": ["wound"]},
+                    {"id": "lc_burn", "label": b("Burn or blister", "தீக்காயம் அல்லது கொப்புளம்"), "exams": ["burn"]},
+                    {"id": "lc_allergy", "label": b("Rash or allergic swelling", "தடிப்பு அல்லது அலர்ஜி வீக்கம்"), "exams": ["allergy"]},
+                    _none_choice("Internal ache only (General check)", "உள்ளே வலி மட்டும் (பொதுப் பரிசோதனை)"),
                 ],
             },
         ],
