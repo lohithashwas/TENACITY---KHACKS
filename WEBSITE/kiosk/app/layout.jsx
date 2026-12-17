@@ -5,6 +5,9 @@ import './i18n.css';
 import './kiosk-map.css';
 import './voice-test-guide.css';
 import { I18nProvider } from './i18n';
+import './dedicated-dashboard.css';
+import './interactive.css';
+import VitalLogService from './vital-log-service';
 
 export const metadata = {
   title: 'MediKit | Connected preventive care',
@@ -12,5 +15,5 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
-  return <html lang="en"><body><I18nProvider>{children}</I18nProvider></body></html>;
+  return <html lang="en"><body><I18nProvider>{children}<VitalLogService/></I18nProvider></body></html>;
 }

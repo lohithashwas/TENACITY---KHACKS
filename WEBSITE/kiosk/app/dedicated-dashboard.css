@@ -1,0 +1,127 @@
+.dedicated-page { display: grid; gap: 1.25rem; }
+.device-connection-card { align-items: center; background: linear-gradient(125deg, #e5f7ec, #f8fcf9); border: 1px solid #d3ecde; border-radius: 1.1rem; display: flex; gap: 1.2rem; justify-content: space-between; padding: clamp(1.1rem, 2vw, 1.6rem); }
+.device-connection-card h2, .device-readings-section h2, .device-trend-section h2, .history-overview h2, .history-empty h2 { color: #174635; margin: .35rem 0; }
+.device-connection-card p, .history-overview p { color: #5d786d; line-height: 1.5; margin: 0; max-width: 41rem; }
+.device-connection-meta { display: grid; gap: .6rem; min-width: 13rem; }
+.device-connection-meta span { align-items: center; color: #557368; display: flex; font-size: .76rem; gap: .35rem; }
+.device-connection-meta b { color: #184836; font-weight: 800; }
+.device-readings-section, .device-trend-section, .history-overview, .full-history-list, .history-empty { background: #fff; border: 1px solid #dcebe4; border-radius: 1.1rem; padding: clamp(1rem, 2vw, 1.5rem); }
+.device-readings-grid { display: grid; gap: .75rem; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 1rem; }
+.device-reading { background: #f8fbf9; border-radius: .85rem; min-height: 8.8rem; padding: .85rem; }
+.device-reading-icon { align-items: center; background: #dff3e7; border-radius: .6rem; color: #087d55; display: inline-flex; height: 2rem; justify-content: center; width: 2rem; }
+.device-reading.oxygen .device-reading-icon { background: #e8efff; color: #456bb8; }.device-reading.pressure .device-reading-icon { background: #fff0e9; color: #cc6b44; }.device-reading.temperature .device-reading-icon { background: #f5ecff; color: #7d59b4; }.device-reading.glucose .device-reading-icon { background: #fff5dc; color: #ae781a; }
+.device-reading small { color: #617d71; display: block; font-size: .74rem; margin-top: .65rem; }.device-reading b { color: #183f32; display: block; font-size: 1.25rem; margin-top: .15rem; }.device-reading em { color: #6d887e; font-size: .7rem; font-style: normal; font-weight: 700; }
+.reading-state { align-items: center; color: #6c867c; display: flex; font-size: .63rem; gap: .3rem; margin-top: .45rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.reading-state i { background: #21a66b; border-radius: 50%; height: .38rem; width: .38rem; }
+.device-trend-section { align-items: center; display: grid; gap: 1.5rem; grid-template-columns: minmax(12rem, .65fr) 1.35fr; }.trend-copy p { color: #617d71; font-size: .85rem; line-height: 1.45; }.trend-number { align-items: baseline; display: flex; gap: .3rem; }.trend-number b { color: #087d55; font-size: 2.2rem; }.trend-number span { color: #678278; font-size: .8rem; font-weight: 800; }
+.trend-chart { align-items: flex-end; background: repeating-linear-gradient(to bottom, transparent 0, transparent 24%, #edf3ef 25%); display: flex; gap: .55rem; height: 10.5rem; padding: .6rem .4rem 0; }.trend-chart span { background: #9ad8b3; border-radius: .35rem .35rem 0 0; flex: 1; min-width: .45rem; }.trend-chart span.current { background: #087d55; }
+.device-disclaimer { align-items: flex-start; background: #fff8ea; border-radius: .8rem; color: #705c29; display: flex; font-size: .8rem; gap: .55rem; line-height: 1.5; padding: .85rem 1rem; }.device-disclaimer p { margin: 0; }
+.history-overview { align-items: center; display: flex; justify-content: space-between; }.history-total { align-items: center; background: #e7f6ed; border-radius: .8rem; color: #087d55; display: flex; gap: .65rem; padding: .8rem 1rem; }.history-total b { color: #174635; display: block; font-size: 1.5rem; }.history-total span { color: #5d786d; display: block; font-size: .73rem; }
+.full-history-list { display: grid; gap: .8rem; }.full-history-card { align-items: center; border: 1px solid #e0ece5; border-radius: .85rem; display: grid; gap: 1rem; grid-template-columns: auto minmax(0, 1fr) auto; padding: .95rem; }.history-check-icon { align-items: center; background: #e4f4ea; border-radius: .7rem; color: #087d55; display: inline-flex; height: 2.7rem; justify-content: center; width: 2.7rem; }.history-check-icon.mid { background: #fff2e3; color: #c67935; }.history-check-icon.high { background: #ffe9e7; color: #c6534c; }.history-check-main h2 { color: #1a4436; font-size: 1rem; margin: .25rem 0; }.history-check-main p { color: #5f7b70; font-size: .82rem; margin: 0; }.history-check-main small { align-items: center; color: #6d887d; display: flex; font-size: .71rem; gap: .28rem; margin-top: .45rem; }.history-check-result { display: grid; gap: .35rem; justify-items: end; text-align: right; }.history-check-result > span { color: #708980; font-size: .67rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }.history-check-result b { font-size: .82rem; }.history-check-result b.low { color: #087d55; }.history-check-result b.mid { color: #c67935; }.history-check-result b.high { color: #c6534c; }.history-check-result a { color: #087d55; font-size: .74rem; font-weight: 800; text-decoration: none; }.history-empty { align-items: center; display: flex; flex-direction: column; padding: 3.5rem 1.25rem; text-align: center; }.history-empty > span { align-items: center; background: #e4f4ea; border-radius: 50%; color: #087d55; display: flex; height: 4rem; justify-content: center; width: 4rem; }.history-empty p { color: #627d71; line-height: 1.5; margin: 0 0 1.1rem; max-width: 30rem; }
+@media (max-width: 900px) { .device-readings-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 680px) { .device-connection-card, .history-overview { align-items: flex-start; flex-direction: column; }.device-readings-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }.device-trend-section { grid-template-columns: 1fr; }.full-history-card { align-items: flex-start; grid-template-columns: auto minmax(0, 1fr); }.history-check-result { grid-column: 1 / -1; justify-items: start; text-align: left; } }
+.bp-device-controls { display: grid; gap: 8px; margin-top: 12px; }
+.bp-device-controls > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.bp-device-controls .outline-button { padding: 8px 12px; }
+.bp-device-controls small { line-height: 1.5; }
+.bp-device-controls button:disabled { opacity: .55; cursor: wait; }
+.bp-device-controls .bp-on-button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; min-width: 130px; padding: 12px 20px; border: 0; border-radius: 10px; background: #087f5b; color: #fff; font-size: 15px; font-weight: 750; text-transform: uppercase; cursor: pointer; }
+.bp-device-controls .bp-on-button:hover { background: #066447; }
+.bp-device-controls .bp-on-button:focus-visible { outline: 3px solid #55bda0; outline-offset: 3px; }
+
+.device-patient-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin: 16px 0 24px; padding: 20px; border: 1px solid #e0ece5; border-radius: 14px; background: #fff; }
+.device-patient-details dt { color: #627d71; font-size: .78rem; margin-bottom: 6px; }
+.device-patient-details dd { margin: 0; color: #174635; font-weight: 600; overflow-wrap: anywhere; }
+
+.health-insights { margin: 24px 0; }
+.health-insights-heading { margin-bottom: 18px; }
+.health-insights-heading h2 { color: #174635; margin: 8px 0; font-size: 1.4rem; }
+.health-insights-heading p, .insight-card p { color: #627d71; font-size: .85rem; line-height: 1.6; }
+.health-insights-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.insight-card { min-width: 0; background: #fff; border: 1px solid #dce9e1; border-radius: 16px; padding: 24px; }
+.insight-card h3 { color: #174635; margin: 10px 0; font-size: 1.1rem; }
+.insight-value { font-size: 2.2rem; font-weight: 700; color: #174635; }
+.insight-value small, .bmi-result strong small { font-size: .85rem; font-weight: 400; margin-left: 5px; }
+.insight-note { color: #627d71; font-size: .76rem; line-height: 1.6; display: block; }
+.insight-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.measurement-badge { border-radius: 20px; background: #edf5ef; color: #476958; padding: 6px 10px; font-size: .72rem; }
+.ecg-display { display: grid; place-items: center; min-height: 170px; margin: 18px 0; border-radius: 10px; background-color: #f5faf7; background-image: linear-gradient(#dcebe180 1px, transparent 1px), linear-gradient(90deg, #dcebe180 1px, transparent 1px); background-size: 20px 20px; color: #087f5b; }
+.ecg-display p { text-align: center; background: #f5faf7; padding: 12px; }
+.ecg-display svg { width: 100%; height: 170px; }
+.bmi-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 20px 0; }
+.bmi-inputs label { font-size: .85rem; color: #174635; font-weight: 600; }
+.bmi-inputs label span { color: #627d71; font-weight: 400; }
+.bmi-inputs input { display: block; width: 100%; box-sizing: border-box; min-width: 0; margin-top: 8px; padding: 12px; border: 1px solid #bccfc3; border-radius: 8px; font: inherit; background: #fff; color: #174635; }
+.bmi-inputs input:focus { outline: 2px solid #087f5b; outline-offset: 2px; }
+.bmi-result { background: #eaf6ee; border-radius: 10px; padding: 18px; margin-bottom: 12px; }
+.bmi-result > span { font-size: .8rem; color: #476958; }
+.bmi-result strong { display: block; font-size: 2rem; color: #174635; margin-top: 4px; }
+.bmi-result p { margin-bottom: 0; }
+@media(max-width: 680px) { .health-insights-grid { grid-template-columns: 1fr; } .insight-card { padding: 18px; } }
+@media(max-width: 560px) { .portal-header { flex-wrap: wrap; gap: 12px; } .portal-header > div:not(.portal-actions) { min-width: 0; flex: 1; } .portal-actions { margin-left: auto; flex-wrap: wrap; } }
+
+.health-screening { margin-bottom: 24px; }
+.health-screening h2 { color: #174635; font-size: 1.35rem; }
+.screening-result { padding: 16px 20px; background: #f1f5f3; border-left: 4px solid #789083; border-radius: 8px; margin: 20px 0; }
+.screening-result h3 { margin-top: 0; }
+.screening-result ul { margin-bottom: 0; padding-left: 20px; font-size: .87rem; line-height: 1.7; }
+.screening-normal { background: #eaf6ee; border-color: #087f5b; }
+.screening-recheck { background: #fff8e8; border-color: #b47b19; }
+.screening-doctor, .screening-urgent { background: #fff0ec; border-color: #b33926; }
+.screening-questions { display: grid; gap: 16px; margin: 20px 0; font-size: .9rem; }
+.screening-questions label { line-height: 1.6; }
+.screening-questions input { margin-right: 8px; accent-color: #087f5b; }
+.screening-questions select { display: block; width: 100%; max-width: 350px; margin-top: 8px; padding: 10px; border: 1px solid #bccfc3; border-radius: 8px; background: white; color: #174635; font: inherit; }
+.screening-sources { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 16px; font-size: .8rem; }
+.screening-sources a { color: #087f5b; text-decoration: underline; }
+
+.ml-live-result { margin: 24px 0; }
+.ml-live-result h2 { color: #174635; font-size: 1.4rem; margin: 8px 0; }
+.ml-result-summary { background: #eef4fa; border-left: 4px solid #59799c; border-radius: 8px; padding: 16px; margin: 18px 0; }
+.ml-result-summary strong { color: #274562; font-size: 1.2rem; }
+.ml-result-summary p { margin-bottom: 0; }
+.ml-model-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.ml-model-results article { border: 1px solid #dce9e1; border-radius: 10px; padding: 16px; }
+.ml-model-results b { font-size: .85rem; color: #476958; }
+.ml-live-result details { margin: 20px 0; }
+.ml-live-result summary { cursor: pointer; color: #174635; font-weight: 600; }
+.ml-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; }
+.ml-inputs dt { font-size: .8rem; color: #627d71; }
+.ml-inputs dd { margin: 6px 0 0; color: #174635; font-weight: 600; }
+@media(max-width: 680px) { .ml-model-results { grid-template-columns: 1fr; } }
+.blockchain-records { margin: 24px 0; }
+.blockchain-records h2 { margin: 8px 0; color: #174635; }
+.blockchain-stats { display: flex; flex-wrap: wrap; gap: 12px; }
+.blockchain-stats > span { background: #eef5f1; border-radius: 8px; padding: 12px 16px; font-size: .85rem; }
+.blockchain-stats b { display: block; font-size: 1.35rem; color: #174635; }
+.blockchain-sources { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: .75rem; color: #476958; margin: 16px 0; }
+.blockchain-history { max-height: 520px; overflow: auto; }
+.blockchain-history details { border: 1px solid #dce9e1; border-radius: 10px; padding: 14px; margin: 10px 0; }
+.blockchain-history summary { cursor: pointer; color: #174635; font-size: .85rem; overflow-wrap: anywhere; }
+.blockchain-history summary span { display: block; font-size: .75rem; margin-top: 6px; color: #627d71; }
+.blockchain-history dt { font-size: .75rem; color: #627d71; }
+.blockchain-history dd { margin: 4px 0 12px; font-family: monospace; font-size: .75rem; overflow-wrap: anywhere; }
+.blockchain-history pre { background: #f3f7f5; padding: 12px; border-radius: 8px; font-size: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.simulation-banner { display: flex; align-items: center; justify-content: space-between; gap: 22px; margin-bottom: 18px; padding: 20px 24px; border: 1px solid #c9d6ee; border-radius: 14px; background: #f1f5fc; color: #28456b; }
+.simulation-banner strong { font-size: 1rem; }
+.simulation-banner p { font-size: .85rem; line-height: 1.6; margin: 6px 0; }
+.simulation-banner small { font-size: .73rem; line-height: 1.5; display: block; color: #556e8b; }
+.simulation-toggle { display: flex; align-items: center; gap: 9px; flex-shrink: 0; font-size: .8rem; font-weight: 600; cursor: pointer; }
+.simulation-toggle input { width: 18px; height: 18px; accent-color: #365ca5; }
+.signal-metric { position: relative; overflow: hidden; }
+.signal-metric.blue { border-top: 3px solid #709ecb; }
+.signal-metric.violet { border-top: 3px solid #a294ca; }
+.signal-metric .insight-value { margin-top: 18px; font-variant-numeric: tabular-nums; }
+.simulation-badge { color: #725422; background: #fff0cf; border: 1px solid #eed79e; font-weight: 750; letter-spacing: .05em; }
+.demo-sparkline { display: block; width: 100%; height: 54px; margin-top: 12px; color: #608bb6; opacity: .8; }
+.violet .demo-sparkline { color: #9275b7; }
+.ecg-pulse-meta { display: flex; flex-wrap: wrap; gap: 12px 24px; color: #627d71; font-size: .7rem; }
+.ecg-pulse-meta b { display: block; color: #174635; font-size: .82rem; margin-top: 4px; }
+.simulation-boundary { margin: 14px 0; }
+@media(max-width: 680px) { .simulation-banner { align-items: flex-start; flex-direction: column; padding: 18px; gap: 14px; } .simulation-toggle { flex-shrink: 1; } }
+
+/* Keep every reading together before reports and records. */
+.unified-insights{margin:0!important;padding:0!important;border:0!important;background:transparent!important}.unified-insights .health-insights-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}.unified-insights .insight-card{margin:0;min-width:0;padding:16px;background:#f8fbf9;border:1px solid #e5eee8;border-radius:14px}.unified-insights .device-reading{min-width:0}.unified-insights .ecg-card,.unified-insights .bmi-card{grid-column:span 2}.unified-insights .insight-value{font-size:26px}.unified-insights .insight-value small{font-size:12px;margin-left:4px}.unified-insights .simulation-banner{margin-top:16px}.calculated-card p{font-size:12px;line-height:1.6;color:#617d71}.calculated-card>small{display:block;font-size:10px;color:#617d71;overflow-wrap:anywhere}.calculation-source{display:inline-block;margin-top:8px;color:#087d55;font-size:11px}.unified-insights .insight-title{flex-wrap:wrap;gap:6px}.unified-insights .bp-device-controls,.unified-insights .temperature-device-controls{flex-wrap:wrap}@media(max-width:1200px){.unified-insights .health-insights-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.unified-insights .ecg-card{grid-column:1/-1}.unified-insights .bmi-card{grid-column:1/-1}}@media(max-width:800px){.unified-insights .health-insights-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.unified-insights .health-insights-grid{grid-template-columns:1fr}.unified-insights .ecg-card,.unified-insights .bmi-card{grid-column:auto}}
+
+.vital-history-section{min-width:0;padding:24px}.vital-history-section .card-heading{align-items:flex-start;gap:20px;flex-wrap:wrap}.vital-history-section h2{margin:8px 0}.vital-history-section p{color:#62796e;font-size:13px;line-height:1.6}.history-controls{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:22px 0}.history-controls label{display:grid;gap:7px;font-size:12px;color:#4c695b}.history-controls select,.history-controls input{padding:10px;border:1px solid #d5e5dc;border-radius:9px;max-width:100%;background:white}.vital-log-table{overflow-x:auto}.vital-log-table table{border-collapse:collapse;width:100%;font-size:12px;text-align:left;white-space:nowrap}.vital-log-table th{padding:14px;background:#edf6f0;color:#2a5942}.vital-log-table td{padding:14px;border-bottom:1px solid #e5eee9}.vital-log-table tr:nth-child(even){background:#f8fbf9}.report-toast{position:fixed;left:50%;top:20px;transform:translateX(-50%);max-width:90vw;background:#154e39;color:white;padding:16px 22px;border-radius:12px;z-index:3000;box-shadow:0 8px 30px #0002;display:flex;gap:18px}.report-toast button{background:transparent;border:0;color:white;cursor:pointer;font-size:20px}
+
+.vital-history-section{padding-top:58px}.vital-history-section .local-note{max-width:none;width:auto}.vital-history-section .card-heading>div{min-width:0;flex:1 1 280px}

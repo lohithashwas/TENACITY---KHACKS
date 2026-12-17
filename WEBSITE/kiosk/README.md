@@ -60,3 +60,17 @@ Device widgets call same-origin `/api/vitals`, `/api/blood-pressure`,
 does not include those backend handlers or Firebase credentials. Without a
 compatible API, readings and control state remain unavailable. The kiosk map's
 sample stations are labelled as examples rather than verified care facilities.
+
+## Device readings and history
+
+`/portal/live-device` shows independent vital-sign, blood-pressure, temperature,
+ML-result and ledger-result widgets. `/portal/health-history` shows saved check-in
+summaries and recorded device snapshots. The account-scoped browser log retains
+up to 1,000 snapshots, skips duplicates and supports PDF export for a selected
+patient. No patient measurements or logs are committed to this repository.
+
+The ML and ledger widgets expect `/api/ml-result` and `/api/blockchain`; those
+services remain outside the frontend. Missing or mismatched measurements are
+kept unavailable instead of being substituted with generated clinical values.
+Run `npm run test:history` for snapshot retention, patient attribution, duplicate
+handling and account-isolation checks with mocked readings.

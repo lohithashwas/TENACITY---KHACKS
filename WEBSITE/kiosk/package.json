@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test:session": "node --test tests/frontend-session.test.mjs"
+    "test:session": "node --test tests/frontend-session.test.mjs",
+    "test:history": "node tests/test-vital-history.mjs"
   },
   "dependencies": {
     "@echogarden/espeak-ng-emscripten": "0.3.5",
