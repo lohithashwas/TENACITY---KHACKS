@@ -85,3 +85,21 @@ and clinician message screens share the same conversation component.
 Appointment requests and composed messages in this frontend are local previews;
 they do not confirm clinician availability, create video sessions or send
 messages through the medication follow-up API in the repository's `BACKEND`.
+
+## Languages and voice interaction
+
+The kiosk supports English, Tamil, Hindi and Telugu copy, card-entry guidance,
+spoken sections, guided forms, questionnaire answers and voice navigation.
+Recognition requires supported browser APIs and microphone permission. Browser
+speech services may require internet connectivity and may process audio through
+the browser provider. Password fields and file uploads remain on-screen inputs.
+
+`npm run dev` and `npm run build` prepare the pinned eSpeak NG browser files from
+the installed package into `public/speech/espeak-0.3.5/`. Generated speech assets
+are ignored by Git; the preparation step also copies their licence and README.
+Bundled voices provide a fallback when a matching browser voice is unavailable.
+No speech-service credential is included in the frontend. Optional translation
+or assistant service calls require separately provided backend APIs.
+
+Run `npm run test:voice` for mocked browser voice selection, answer parsing,
+navigation intent, negation and ambiguous-choice checks.

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Brand, Icon } from './components';
 import { readSession, roleHome } from './frontend-session.mjs';
+import { LanguagePicker } from './i18n';
 
 const navigation = {
   patient: [['/portal', 'grid', 'Overview'], ['/portal/intake', 'clipboard', 'Voice intake'], ['/portal/live-device', 'pulse', 'Live device'], ['/screening', 'clipboard', 'Health checks'], ['/portal/health-history', 'file', 'Health history'], ['/portal/care', 'cross', 'Medicines & nearby care'], ['/appointments', 'calendar', 'Appointments'], ['/portal/messages', 'message', 'Messages']],
@@ -45,7 +46,7 @@ export function PortalShell({ children, role = 'patient', title, subtitle, actio
     <section className="portal-main"><header className="portal-header">
       <button aria-label="Toggle navigation" aria-expanded={mobileOpen} className="mobile-nav" onClick={() => setMobileOpen(value => !value)}><Icon name="menu"/></button>
       <div><p className="portal-breadcrumb">{workspace}</p><h1>{title}</h1>{subtitle && <p className="portal-subtitle">{subtitle}</p>}</div>
-      <div className="portal-actions"><button className="notification" aria-label="Notifications" aria-expanded={notifications} onClick={() => setNotifications(value => !value)}><Icon name="bell" size={19}/></button>{action}</div>
+      <div className="portal-actions"><LanguagePicker compact/><button className="notification" aria-label="Notifications" aria-expanded={notifications} onClick={() => setNotifications(value => !value)}><Icon name="bell" size={19}/></button>{action}</div>
       {notifications && <section className="notification-panel" aria-label="Care shortcuts"><b>Your care shortcuts</b><p>Stay on top of your next step.</p><Link href={role === 'doctor' ? '/doctor/appointments' : role === 'admin' ? '/admin' : '/appointments'} onClick={() => setNotifications(false)}>View your workspace →</Link><Link href="/" onClick={() => setNotifications(false)}>Return to the kiosk →</Link><button className="soft-button" onClick={() => setNotifications(false)}>Dismiss</button></section>}
     </header>{children}</section>
   </div>;

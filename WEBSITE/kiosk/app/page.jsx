@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import KioskWelcome from './kiosk-welcome';
+import CardTapWelcome from './card-tap-welcome';
 import { Brand, Icon } from './components';
-
+import { LanguagePicker } from './i18n';
 
 const features = [
   ['pulse', 'Know your baseline', 'A simple, guided picture of your wellbeing — designed around the moments that matter.'],
@@ -11,8 +11,8 @@ const features = [
 
 export default function Home() {
   return <main className="company-site">
-    <header className="site-header"><Brand /><nav className="site-nav"><a href="#solutions">Solutions</a><a href="#how-it-works">How it works</a><a href="#for-clinicians">For clinicians</a></nav><div className="header-actions"><Link className="sign-in" href="/signin">Sign in</Link><Link className="header-cta" href="/register">Get started <Icon name="arrow" size={16} /></Link></div></header>
-    <KioskWelcome />
+    <header className="site-header"><Brand /><nav className="site-nav"><a href="#solutions">Solutions</a><a href="#how-it-works">How it works</a><a href="#for-clinicians">For clinicians</a></nav><div className="header-actions"><LanguagePicker compact /><Link className="sign-in" href="/signin">Sign in</Link><Link className="header-cta" href="/register">Get started <Icon name="arrow" size={16} /></Link></div></header>
+    <CardTapWelcome />
     <section className="trust-strip"><p>One connected experience for your health.</p><div><span><Icon name="shield" size={17} />Privacy-led</span><span><Icon name="clock" size={17} />Built around your time</span><span><Icon name="heart" size={17} />Human-centered care</span></div></section>
     <section className="feature-section" id="solutions"><div className="section-intro"><span className="eyebrow">ONE PLACE FOR YOUR HEALTH</span><h2>Less guesswork.<br /><em>More confidence.</em></h2><p>We help turn everyday health information into a clearer view of how you&apos;re doing, and what may help next.</p></div><div className="feature-list">{features.map(([icon, title, description], index) => <article className="feature-row" key={title}><span className={`feature-icon fi-${index}`}><Icon name={icon} size={23} /></span><div><h3>{title}</h3><p>{description}</p></div><Icon name="arrow" size={18} /></article>)}</div></section>
     <section className="process-section" id="how-it-works"><div className="process-art"><div className="process-card card-one"><span><Icon name="clipboard" size={18} /></span><b>Health check complete</b><small>Your latest insights are ready</small></div><div className="process-card card-two"><span><Icon name="video" size={18} /></span><b>Care that feels close</b><small>Connect with your clinician</small></div><div className="process-stem" /><div className="process-leaf leaf-a" /><div className="process-leaf leaf-b" /></div><div className="process-copy"><span className="eyebrow">HOW MEDIKIT WORKS</span><h2>Thoughtful care, at every step.</h2><p>We combine the convenience of a modern health platform with the reassurance of a real care team.</p><ol><li><b>Check in</b><span>Take a quick health check tailored to what matters today.</span></li><li><b>See the picture</b><span>Understand clear, practical insights in your personal dashboard.</span></li><li><b>Talk to someone</b><span>Book a visit when you want a clinician&apos;s perspective.</span></li></ol><Link className="outline-button" href="/register">See your health space <Icon name="arrow" size={16} /></Link></div></section>

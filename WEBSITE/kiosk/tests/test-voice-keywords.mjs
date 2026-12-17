@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {parseVoiceAnswer,voiceAnswerRetry} from '../app/voice-flow.mjs';
+const doctors={options:['Dr. Anika Rao','Dr. Vivek Shah','Dr. Leena Iyer']};
+for(const [i,names] of [[0,['Anika','Rao','Anika Rao','Dr. Anika','Doctor Rao','please choose Rao','I want Anika please']],[1,['Vivek','Shah','Vivek Shah','Doctor Vivek Shah','please select Shah']],[2,['Leena','Iyer','Leena Iyer','I would like Doctor Iyer']]]) for(const name of names) for(const language of ['en','ta','hi']) assert.equal(parseVoiceAnswer(doctors,name,language),doctors.options[i],name);
+for(const value of ['doctor','Dr.','not Anika','do not choose Rao',"don't choose Anika",'Anika or Vivek','Anika Shah','Ann','something else','']) assert.equal(parseVoiceAnswer(doctors,value),null,value);
+const shared={options:['Dr. Anika Rao','Dr. Vivek Rao']};
+assert.equal(parseVoiceAnswer(shared,'Rao'),null);
+assert.match(voiceAnswerRetry(shared,'Rao'),/more than one/);
+assert.match(voiceAnswerRetry(shared,'Rao'),/1\. Dr\. Anika Rao/);
+assert.equal(parseVoiceAnswer(shared,'Vivek'),shared.options[1]);
+assert.equal(parseVoiceAnswer(doctors,'second'),doctors.options[1]);
+assert.equal(parseVoiceAnswer(doctors,'option 3'),doctors.options[2]);
+for(const [options,input,expected] of [[['Good energy','Sometimes tired','Often fatigued'],'tired','Sometimes tired'],[['Normal','Trace / borderline','High'],'borderline','Trace / borderline'],[['General medicine','Lifestyle medicine'],'medicine',null],[['No changes','Slight change','Significant change'],'changes',null],[['No','Yes'],'not yes',null],[['Above normal','Normal'],'normal','Normal'],[['10:30 AM','12:00 PM','3:15 PM'],'PM',null]]) assert.equal(parseVoiceAnswer({options},input),expected,input);
+console.log('PASS: first/last/full names, polite phrases, shared surnames, partial options, numeric choices, negation and mixed-answer rejection');

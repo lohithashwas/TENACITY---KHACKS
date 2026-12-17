@@ -4,10 +4,15 @@ import './account.css';
 import './i18n.css';
 import './kiosk-map.css';
 import './voice-test-guide.css';
-import { I18nProvider } from './i18n';
+import { I18nProvider, AuthLanguagePicker, SectionSpeechAssistant } from './i18n';
 import './dedicated-dashboard.css';
 import './interactive.css';
 import VitalLogService from './vital-log-service';
+import './voice-assistant.css';
+import { VoiceAssistant } from './voice-assistant';
+import VoiceFormGuide from './voice-form-guide';
+import VoiceJourney from './voice-journey.jsx';
+import SiteFinder from './site-finder';
 
 export const metadata = {
   title: 'MediKit | Connected preventive care',
@@ -15,5 +20,5 @@ export const metadata = {
 };
 
 export default function RootLayout({ children }) {
-  return <html lang="en"><body><I18nProvider>{children}<VitalLogService/></I18nProvider></body></html>;
+  return <html lang="en"><body><I18nProvider><AuthLanguagePicker/><SectionSpeechAssistant/>{children}<VoiceFormGuide/><VoiceJourney/><VoiceAssistant/><SiteFinder/><VitalLogService/></I18nProvider></body></html>;
 }
