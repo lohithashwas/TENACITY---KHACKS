@@ -1,0 +1,1224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sahaaya Patient Guidance</title>
+<style>
+  :root {
+    --ink: #102a33; --paper: #edf3f2; --panel: #ffffff; --line: #c9d8d3; --muted: #506770;
+    --accent: #0f5c73; --accent-soft: #e7f3f6;
+    --ok: #178252; --ok-soft: #e8f6ef;
+    --bad: #c2410c; --bad-soft: #fff2eb;
+    --emerg: #b91c1c; --emerg-soft: #fef2f2;
+    --warn: #a16207; --warn-soft: #fdf6e3; --idle: #8da0a6;
+    --shadow: 0 10px 28px rgba(16,42,51,.08);
+    font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); min-height: 100vh; }
+  button { font: inherit; cursor: pointer; border-radius: 12px; border: 2px solid var(--ink);
+           background: var(--panel); color: var(--ink); padding: 11px 18px; font-weight: 600;
+           transition: background .15s, border-color .15s, transform .1s, box-shadow .15s; }
+  button:hover:not([disabled]) { background: #e6efec; }
+  button:active:not([disabled]) { transform: translateY(1px); }
+  button:focus-visible { outline: 4px solid var(--accent); outline-offset: 2px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover:not([disabled]) { background: #0b4a5d; }
+  button.ok-btn { background: var(--ok); border-color: var(--ok); color: #fff; }
+  button.ok-btn:hover:not([disabled]) { background: #126942; }
+  button.subtle { border-color: var(--line); font-weight: 600; }
+  button[disabled] { opacity: .45; cursor: not-allowed; }
+  a.btn-link { display: inline-flex; align-items: center; text-decoration: none; font: inherit; font-weight: 600;
+               font-size: .88rem; color: var(--ink); padding: 7px 13px; border: 1px solid var(--line);
+               border-radius: 10px; background: var(--panel); }
+  a.btn-link:hover { background: #e6efec; }
+
+  header { display: flex; justify-content: space-between; align-items: center; padding: 12px 26px;
+           border-bottom: 2px solid var(--line); background: var(--panel); gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header h1 { font-size: 1.24rem; margin: 0; letter-spacing: .01em; }
+  .conn { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 700; color: var(--muted);
+          padding: 4px 10px; border-radius: 999px; background: #eef3f1; }
+  .conn .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--idle); }
+  .conn.on { color: var(--ok); background: var(--ok-soft); }
+  .conn.on .dot { background: var(--ok); }
+  .conn.warn { color: var(--warn); background: var(--warn-soft); }
+  .conn.warn .dot { background: var(--warn); }
+  .tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tools button { padding: 7px 13px; font-size: .88rem; font-weight: 600; border-width: 1px; border-color: var(--line); }
+  main { padding: 24px 26px; max-width: 1400px; margin: 0 auto; }
+  .hidden { display: none !important; }
+
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 999px;
+          font-size: .8rem; font-weight: 700; background: var(--accent-soft); color: var(--accent); }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.bad { background: var(--emerg-soft); color: var(--emerg); }
+  .pill.muted { background: #e6efec; color: var(--muted); }
+
+  /* Screen 1: Clean, calm conversational assistant */
+  .intake-shell { max-width: 820px; margin: 10px auto 0; }
+  .card { background: var(--panel); border: 2px solid var(--line); border-radius: 20px; padding: 26px; box-shadow: var(--shadow); }
+  .intake-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .lang-seg { display: inline-flex; background: #e3ece9; border-radius: 999px; padding: 3px; gap: 3px; }
+  .lang-seg button { border: 0; background: transparent; color: var(--muted); padding: 6px 14px; font-size: .86rem; border-radius: 999px; }
+  .lang-seg button.active { background: var(--accent); color: #fff; }
+  .mic-picker { font: inherit; font-size: .85rem; font-weight: 600; color: var(--muted); border: 1px solid var(--line);
+                border-radius: 10px; padding: 6px 10px; background: #f8fbfa; max-width: 210px; }
+
+  .assistant-stage { text-align: center; padding: 10px 6px 6px; }
+  .voice-orb-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 14px 0 18px; }
+  .voice-orb { width: 92px; height: 92px; border-radius: 50%; border: 0; background: var(--accent); color: #fff;
+               display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(15,92,115,.26);
+               transition: transform .12s ease, background .2s; padding: 0; }
+  .voice-orb:hover:not([disabled]) { background: #0b4a5d; transform: scale(1.04); }
+  .voice-orb.speaking { background: var(--ok); box-shadow: 0 0 0 12px rgba(23,130,82,.14); }
+  .voice-orb.listening { background: var(--emerg); animation: orbPulse 1.2s infinite; }
+  .voice-orb.thinking { background: var(--warn); }
+  @keyframes orbPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(185,28,28,.35); } 50% { box-shadow: 0 0 0 18px rgba(185,28,28,0); } }
+  .voice-orb svg { width: 38px; height: 38px; }
+  .orb-status { font-size: .95rem; font-weight: 700; color: var(--muted); min-height: 1.4em; }
+
+  .ask-text { font-size: 1.65rem; font-weight: 700; line-height: 1.35; margin: 0 auto; max-width: 34ch; color: var(--ink); }
+  .ask-sub { font-size: 1.05rem; color: var(--muted); margin: 10px auto 0; max-width: 44ch; line-height: 1.4; }
+
+  .choices-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 22px 0 14px; }
+  .choice-chip { display: inline-flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: 999px;
+                 border: 2px solid #b5d2db; background: #f4fafb; color: var(--ink); font-size: 1.02rem; font-weight: 600; }
+  .choice-chip:hover { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+  .choice-num { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff;
+                font-size: .82rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+
+  .heard-strip { margin-top: 14px; padding: 10px 14px; border-radius: 12px; background: #f4f8f7; border: 1px solid var(--line);
+                 display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: .92rem; }
+  .emerg-box { background: var(--emerg-soft); border: 2px solid var(--emerg); border-radius: 14px; padding: 18px; margin-bottom: 16px; text-align: left; }
+  .emerg-box h3 { margin: 0 0 6px; color: var(--emerg); font-size: 1.2rem; }
+
+  .intake-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px;
+                 padding-top: 12px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+
+  /* Screen 2: Narrowed examination pathway */
+  .pathway-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+                 background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 16px 20px;
+                 margin-bottom: 20px; box-shadow: var(--shadow); }
+  .pathway-info { display: flex; flex-direction: column; gap: 3px; }
+  .pathway-info small { font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); }
+  .pathway-info strong { font-size: 1.32rem; }
+  .pathway-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .exams { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .exam-card { display: flex; flex-direction: column; justify-content: space-between; text-align: left; padding: 20px;
+               border-radius: 16px; border: 2px solid var(--line); background: var(--panel); cursor: pointer;
+               box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s, transform .1s; }
+  .exam-card.recommended { border-color: var(--accent); box-shadow: 0 8px 24px rgba(15,92,115,.14); }
+  .exam-card.completed-card { border-color: var(--ok); background: #f8fcfa; }
+  .exam-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .exam-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+  .order-num { width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+               font-weight: 800; font-size: 1rem; display: flex; align-items: center; justify-content: center; flex: none; }
+  .exam-card.recommended .order-num { background: var(--accent); color: #fff; }
+  .exam-card.completed-card .order-num { background: var(--ok); color: #fff; }
+  .exam-card strong { display: block; font-size: 1.22rem; margin-bottom: 4px; }
+  .exam-card span { color: var(--muted); font-weight: 400; font-size: .96rem; line-height: 1.4; }
+  .exam-card.soon { border: 2px dashed var(--line); background: transparent; cursor: not-allowed; box-shadow: none; transform: none; }
+  .exam-card.soon strong, .exam-card.soon span { color: var(--idle); }
+
+  /* segmented mode toggle */
+  .seg-wrap { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .seg-label { font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 6px; display: block; }
+  .seg { display: inline-flex; width: 100%; background: #e3ece9; border-radius: 10px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; border: 0; background: transparent; color: var(--muted); padding: 8px 10px; font-size: .88rem; border-radius: 8px; }
+  .seg button:hover:not([disabled]) { background: rgba(255,255,255,.6); color: var(--ink); }
+  .seg button.active { background: var(--accent); color: #fff; box-shadow: 0 1px 4px rgba(18,48,58,.18); }
+
+  /* Screen 3: Running view */
+  #run { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(360px, 1fr); gap: 24px; align-items: start; }
+  .camera { position: relative; border: 8px solid var(--idle); border-radius: 18px; background: #000;
+            overflow: hidden; transition: border-color .25s; aspect-ratio: 16 / 9; box-shadow: 0 10px 28px rgba(16,42,51,.14); }
+  .camera img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .camera[data-state="CORRECT"], .camera[data-state="COMPLETED"] { border-color: var(--ok); }
+  .camera[data-state="INCORRECT"] { border-color: var(--bad); }
+  .camera[data-state="UNCERTAIN"] { border-color: var(--warn); }
+  .camera .hold { position: absolute; left: 0; bottom: 0; height: 9px; background: var(--ok); width: 0; transition: width .12s linear; }
+  .badge { position: absolute; top: 14px; left: 14px; padding: 7px 14px; border-radius: 999px; font-weight: 700;
+           background: rgba(16,42,51,.88); color: #fff; font-size: .92rem; display: inline-flex; align-items: center; gap: 8px; }
+  .badge::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--idle); }
+  .camera[data-state="CORRECT"] .badge::before, .camera[data-state="COMPLETED"] .badge::before { background: #4ade80; }
+  .camera[data-state="INCORRECT"] .badge::before { background: #fb923c; }
+  .camera[data-state="UNCERTAIN"] .badge::before { background: #facc15; }
+
+  .side { display: flex; flex-direction: column; gap: 14px; }
+  .ecg-bar { background: var(--accent-soft); border-color: #b8d5de; padding: 14px 16px; }
+  .ecg-bar-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .ecg-bar-head strong { font-size: .88rem; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
+  .ecg-legend { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .lead-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: .82rem;
+               font-weight: 600; background: var(--panel); border: 1px solid var(--line); color: var(--muted); }
+  .lead-pill.active { border-color: var(--accent); color: var(--ink); box-shadow: 0 0 0 2px rgba(15,92,115,.15); }
+  .lead-pill.done { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+  .swatch { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .swatch.red { background: #dc2626; } .swatch.yellow { background: #eab308; } .swatch.green { background: #16a34a; }
+
+  .steps-wrap { display: flex; flex-direction: column; gap: 6px; }
+  .steps-meta { font-size: .8rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  ol.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  ol.steps li { flex: 1 1 auto; min-width: 82px; padding: 7px 10px; border-radius: 9px; background: #dfe9e6;
+                font-size: .8rem; font-weight: 600; text-align: center; color: var(--muted); border: 1px solid transparent; }
+  ol.steps li.current { background: var(--accent); color: #fff; }
+  ol.steps li.done { background: var(--ok); color: #fff; }
+  ol.steps li.skipped { background: var(--warn-soft); color: var(--warn); border-color: #e6c98a; }
+
+  .step-head { display: flex; gap: 14px; align-items: center; }
+  .step-head svg { width: 64px; height: 64px; flex: none; color: var(--accent); }
+  .step-head h2 { margin: 0; font-size: 1.55rem; line-height: 1.15; }
+  .instruction { font-size: 1.15rem; line-height: 1.42; margin: 10px 0 0; }
+  .feedback-card { border-left: 6px solid var(--idle); transition: border-color .2s, background .2s; }
+  .feedback-card[data-state="INCORRECT"] { border-left-color: var(--bad); background: var(--bad-soft); }
+  .feedback-card[data-state="UNCERTAIN"] { border-left-color: var(--warn); background: var(--warn-soft); }
+  .feedback-card[data-state="CORRECT"], .feedback-card[data-state="COMPLETED"] { border-left-color: var(--ok); background: var(--ok-soft); }
+  .feedback { font-size: 1.16rem; font-weight: 600; min-height: 2.4em; margin: 0; }
+  .feedback[data-state="INCORRECT"] { color: var(--bad); }
+  .feedback[data-state="UNCERTAIN"] { color: var(--warn); }
+  .feedback[data-state="CORRECT"], .feedback[data-state="COMPLETED"] { color: var(--ok); }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .actions button { flex: 1; min-width: 130px; font-size: 1rem; }
+  .assist { border-color: var(--warn); background: var(--warn-soft); }
+
+  /* Animated Left Ankle Guide Card */
+  .ankle-card { background: linear-gradient(180deg, #f5fbf8 0%, #ffffff 100%); border-color: #9ed4b8; }
+  .ankle-card h3 { margin: 0 0 6px; font-size: 1.15rem; color: var(--ok); display: flex; align-items: center; justify-content: space-between; }
+  .ankle-stage { background: #eef6f2; border: 1px solid #cce3d6; border-radius: 12px; padding: 8px; margin: 8px 0 10px; }
+  .ankle-tips { margin: 0; padding-left: 18px; color: var(--muted); font-size: .92rem; line-height: 1.45; }
+  .timer-bar { height: 10px; background: #dcebe3; border-radius: 999px; overflow: hidden; margin-top: 10px; }
+  .timer-bar > div { height: 100%; width: 0; background: var(--ok); transition: width .15s linear; }
+  @keyframes ankleDrop {
+    0%   { transform: translate(0px, -42px) scale(.92); opacity: .75; }
+    55%  { transform: translate(0px, 0px) scale(1); opacity: 1; }
+    80%  { transform: translate(0px, 0px) scale(1); opacity: 1; }
+    100% { transform: translate(0px, -42px) scale(.92); opacity: .75; }
+  }
+  @keyframes anklePulse { 0%, 100% { r: 13; opacity: .85; } 50% { r: 22; opacity: .2; } }
+  @keyframes ecgWave { 0% { stroke-dashoffset: 240; } 100% { stroke-dashoffset: 0; } }
+  .anim-electrode { animation: ankleDrop 2.4s ease-in-out infinite; transform-origin: 188px 136px; }
+  .anim-pulse { animation: anklePulse 1.6s ease-out infinite; }
+  .anim-wave { stroke-dasharray: 240; animation: ecgWave 2s linear infinite; }
+
+  /* Completion */
+  #done { text-align: center; padding: 36px 16px; }
+  #done h2 { font-size: 2.1rem; margin: 0 0 10px; }
+  .done-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+
+  dialog { border: 2px solid var(--ink); border-radius: 16px; padding: 26px; max-width: 520px; width: calc(100% - 32px); }
+  dialog::backdrop { background: rgba(16,42,51,.55); }
+  dialog h2 { margin-top: 0; font-size: 1.55rem; }
+  dialog p { font-size: 1.05rem; line-height: 1.45; }
+  dialog .actions { margin-top: 18px; }
+  .shots { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin: 24px 0; }
+  .shots figure { margin: 0; background: var(--panel); padding: 10px; border-radius: 14px; border: 2px solid var(--line); }
+  .shots img { width: 260px; border-radius: 8px; display: block; }
+  .shots figcaption { margin-top: 8px; font-weight: 600; }
+  .shots small { display: block; color: var(--muted); font-weight: 400; margin-top: 2px; }
+
+  .guide { text-align: center; }
+  .orbs { display: flex; gap: 12px; justify-content: center; }
+  .orb-col { flex: 1; text-align: center; }
+  .orb-wrap { height: 170px; display: flex; align-items: center; justify-content: center; }
+  .orb { width: 150px; height: 150px; border-radius: 50%; transform: scale(.55); }
+  .guide-orb { border: 6px solid var(--accent); background: transparent; }
+  .live-orb { background: var(--ok); opacity: .85; transition: transform .12s linear; }
+  .orb-label { font-weight: 600; color: var(--muted); margin-top: 2px; }
+  .guide.paused .guide-orb { border-color: var(--warn); }
+  .guide.paused .live-orb { background: var(--warn); }
+  .report { background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 22px; max-width: 760px; text-align: left; width: 100%; }
+  .report.warn { border-color: var(--warn); background: var(--warn-soft); }
+  .report h3 { margin: 0 0 4px; font-size: 1.35rem; }
+  .report .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 18px; margin: 14px 0; }
+  .report .stats dt { color: var(--muted); font-size: .85rem; }
+  .report .stats dd { margin: 0; font-weight: 700; font-size: 1.2rem; }
+  .report canvas { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .report table { border-collapse: collapse; margin-top: 12px; font-variant-numeric: tabular-nums; }
+  .report th, .report td { padding: 4px 16px 4px 0; text-align: left; font-size: .95rem; }
+  .report th { color: var(--muted); font-weight: 600; }
+  .report .note { color: var(--muted); font-size: .85rem; margin: 10px 0 0; }
+  .guide-text { font-size: 1.7rem; font-weight: 700; margin: 6px 0 2px; }
+  .guide-count { margin: 0; color: var(--muted); font-size: 1.05rem; }
+  .summary-card { max-width: 440px; border: 2px solid var(--line); border-radius: 14px; padding: 18px; background: var(--panel); text-align: left; }
+  .summary-card.warn { border-color: var(--warn); background: var(--warn-soft); }
+
+  /* eye examination stage */
+  #stage { position: fixed; inset: 0; z-index: 50; background: #0b1a20; color: #e7f0ee; }
+  #dot { position: absolute; width: 36px; height: 36px; border-radius: 50%; background: #fff; transform: translate(-50%, -50%);
+         box-shadow: 0 0 0 10px rgba(255,255,255,.18); transition: left .45s ease, top .45s ease; left: 50%; top: 50%; }
+  #stageText { position: absolute; top: 22px; left: 0; right: 0; text-align: center; font-size: 1.5rem; padding: 0 24px; }
+  #stageText small { display: block; color: #9db3b8; font-size: 1rem; margin-top: 4px; }
+  #stageFeedback { position: absolute; bottom: 86px; left: 0; right: 0; text-align: center; font-size: 1.4rem; font-weight: 600; min-height: 1.6em; padding: 0 24px; }
+  #stageFeedback[data-state="INCORRECT"] { color: #ffb48a; }
+  #stageFeedback[data-state="UNCERTAIN"] { color: #f3d27a; }
+  #stageFeedback[data-state="CORRECT"] { color: #8fe0b4; }
+  #stageHold { position: absolute; left: 0; bottom: 0; height: 6px; background: #1c8a5a; width: 0; transition: width .12s linear; }
+  .stage-actions { position: absolute; left: 20px; bottom: 20px; display: flex; gap: 10px; }
+  .stage-actions button { background: transparent; color: #cfe0e0; border-color: #4b6a70; padding: 10px 16px; font-weight: 500; }
+  #stageDev { position: absolute; right: 16px; bottom: 16px; font-size: .8rem; color: #9db3b8; text-align: right; }
+  #stageDev canvas { display: block; border: 1px solid #355; border-radius: 6px; margin-bottom: 4px; }
+  @media (prefers-reduced-motion: reduce) { #dot { transition: none; } .anim-electrode, .anim-pulse, .anim-wave, .voice-orb.listening { animation: none; } }
+
+  /* developer panel */
+  #dev { margin-top: 24px; border: 2px dashed var(--line); border-radius: 14px; padding: 16px 20px; font-size: .92rem;
+         font-variant-numeric: tabular-nums; background: rgba(255,255,255,.75); }
+  #dev dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px 20px; margin: 0; }
+  #dev dt { color: var(--muted); font-size: .8rem; }
+  #dev dd { margin: 0; font-weight: 600; font-size: 1.05rem; }
+  #err { background: #fdecea; border: 2px solid var(--bad); color: #7a2a0a; border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; font-weight: 600; }
+  @media (max-width: 960px) { #run { grid-template-columns: 1fr; } main { padding: 16px; } .ask-text { font-size: 1.35rem; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>Sahaaya Patient Guidance</h1>
+    <span class="conn" id="connPill"><span class="dot"></span><span id="connText">Connecting</span></span>
+    <span class="conn" id="sttPill"><span class="dot"></span><span id="sttText">Speech: Loading</span></span>
+  </div>
+  <div class="tools">
+    <button type="button" id="allExamsTopBtn">All exams</button>
+    <a class="btn-link" href="/staff" target="_blank" rel="noopener">Staff screen</a>
+    <button id="voiceBtn" aria-pressed="true">Voice: on</button>
+    <button id="devBtn" aria-pressed="false">Developer view</button>
+  </div>
+</header>
+<main>
+  <div id="err" class="hidden" role="alert"></div>
+
+  <!-- Screen 1: Voice-First Interactive Assistant -->
+  <section id="triage">
+    <div class="intake-shell">
+      <div class="card">
+        <div class="intake-top">
+          <div class="lang-seg" role="group" aria-label="Language">
+            <button type="button" data-lang="auto" class="active">Auto (EN / தமிழ்)</button>
+            <button type="button" data-lang="en">English</button>
+            <button type="button" data-lang="ta">தமிழ்</button>
+          </div>
+          <select id="micSelect" class="mic-picker" aria-label="Microphone"><option value="">Default microphone</option></select>
+        </div>
+
+        <div class="emerg-box hidden" id="emergBox">
+          <h3>Urgent Medical Alert</h3>
+          <p id="emergMsg" style="margin:0 0 6px;font-weight:600"></p>
+          <small style="color:var(--muted)">Healthcare staff have been alerted. Please stay seated here.</small>
+        </div>
+
+        <div class="assistant-stage">
+          <p class="ask-text" id="promptText">Hello! How can I help you today? Tell me what you feel, or choose one below.</p>
+          <p class="ask-sub" id="promptAlt">வணக்கம்! இன்று உங்களுக்கு என்ன பிரச்சனை? பேசிச் சொல்லுங்கள் அல்லது கீழே ஒன்றைத் தேர்ந்தெடுக்கவும்.</p>
+
+          <div class="voice-orb-wrap">
+            <button type="button" class="voice-orb" id="micBtn" aria-label="Speak or stop listening">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="2" width="6" height="12" rx="3"/>
+                <path d="M5 10a7 7 0 0 0 14 0"/>
+                <line x1="12" y1="17" x2="12" y2="21"/>
+                <line x1="8" y1="21" x2="16" y2="21"/>
+              </svg>
+            </button>
+            <div class="orb-status" id="micStatus">Tap the mic to speak (auto-stops when you finish)</div>
+          </div>
+
+          <div class="choices-grid" id="choicesGrid"></div>
+        </div>
+
+        <div class="heard-strip">
+          <span id="heardText" style="color:var(--muted)">Listening for your choice or symptom...</span>
+          <div id="kwStrip" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        </div>
+
+        <div class="intake-foot">
+          <button type="button" class="subtle" id="repeatQBtn" style="padding:8px 14px;font-size:.9rem">Repeat question</button>
+          <button type="button" class="subtle" id="newIntakeBtn" style="padding:8px 14px;font-size:.9rem">Start over</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Screen 2: Narrowed examinations -->
+  <section id="picker" class="hidden">
+    <div class="pathway-bar">
+      <div class="pathway-info">
+        <small id="pathwayLabel">Recommended examination</small>
+        <strong id="pathwayTitle"></strong>
+      </div>
+      <div class="pathway-actions">
+        <span class="pill ok" id="pathwayProgress"></span>
+        <button type="button" class="subtle" id="showAllToggleBtn">Show all exams</button>
+        <button type="button" class="subtle" id="changeReasonBtn">&larr; Back to Assistant</button>
+      </div>
+    </div>
+    <div class="exams" id="examList"></div>
+  </section>
+
+  <!-- Screen 3: Active examination -->
+  <section id="run" class="hidden">
+    <div class="camera" id="cam" data-state="DETECTING">
+      <img id="video" alt="Your camera view" src="">
+      <div class="badge" id="badge">Watching</div>
+      <div class="hold" id="hold"></div>
+    </div>
+    <div class="side">
+      <div class="card ecg-bar hidden" id="ecgBar">
+        <div class="ecg-bar-head">
+          <strong>ECG placement mode</strong>
+          <span id="ecgSubPhase" style="font-size:.82rem;color:var(--muted);font-weight:600"></span>
+        </div>
+        <div class="seg" role="group" aria-label="ECG placement mode">
+          <button type="button" id="modeChestBtn" class="active">Chest &amp; Stomach</button>
+          <button type="button" id="modeLimbsBtn">Limbs</button>
+        </div>
+        <div class="ecg-legend" id="ecgLegend"></div>
+      </div>
+
+      <div class="steps-wrap">
+        <span class="steps-meta" id="stepsMeta"></span>
+        <ol class="steps" id="steps" aria-label="Steps"></ol>
+      </div>
+
+      <div class="card">
+        <div class="step-head"><div id="icon"></div><h2 id="stepTitle"></h2></div>
+        <p class="instruction" id="instruction"></p>
+      </div>
+
+      <!-- Animated Left Ankle Guide Card -->
+      <div class="card ankle-card hidden" id="ankleGuideCard">
+        <h3><span>Left ankle placement guide</span><span class="pill ok" id="ankleCountdown">6 s</span></h3>
+        <div class="ankle-stage">
+          <svg viewBox="0 0 320 185" width="100%" height="165" aria-label="Animated guide showing green electrode placement on left ankle">
+            <rect x="0" y="160" width="320" height="25" fill="#dcebe3" rx="6"/>
+            <path d="M90 22 L145 22 L152 108 L228 134 C244 139 248 156 232 158 L142 158 C126 158 118 148 116 130 Z"
+                  fill="#dfece7" stroke="#506770" stroke-width="3" stroke-linejoin="round"/>
+            <text x="58" y="42" fill="#506770" font-size="12" font-weight="700">LEFT LEG</text>
+            <circle cx="150" cy="128" r="14" fill="none" stroke="#178252" stroke-width="2.5" stroke-dasharray="4 3" class="anim-pulse"/>
+            <circle cx="150" cy="128" r="5" fill="#178252" opacity=".35"/>
+            <text x="172" y="122" fill="#102a33" font-size="11" font-weight="700">Inner / outer left ankle</text>
+            <g class="anim-electrode">
+              <path d="M188 128 C210 116 235 96 254 78" fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/>
+              <rect x="136" y="114" width="28" height="28" rx="7" fill="#ffffff" stroke="#16a34a" stroke-width="2.5"/>
+              <circle cx="150" cy="128" r="8" fill="#16a34a"/>
+              <text x="150" y="131.5" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="800">LL</text>
+            </g>
+          </svg>
+        </div>
+        <ol class="ankle-tips">
+          <li>Place the <strong>green (LL)</strong> electrode just above your <strong>left ankle bone</strong>.</li>
+          <li>Press it flat onto clean skin so it stays secure.</li>
+          <li>No camera check is needed here — advancing automatically.</li>
+        </ol>
+        <div class="timer-bar"><div id="ankleTimerFill"></div></div>
+      </div>
+
+      <!-- ECG data wait card -->
+      <div class="card ankle-card hidden" id="acquireGuideCard">
+        <h3><span>Taking ECG data</span><span class="pill ok" id="acquireCountdown">5 s</span></h3>
+        <div class="ankle-stage" style="padding:14px">
+          <svg viewBox="0 0 320 70" width="100%" height="64" aria-label="ECG recording in progress">
+            <path d="M0 40 L45 40 L55 32 L65 40 L80 40 L88 12 L98 60 L108 36 L118 40 L150 40 L160 30 L172 40 L190 40 L198 12 L208 60 L218 36 L228 40 L320 40"
+                  fill="none" stroke="#178252" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="anim-wave"/>
+          </svg>
+        </div>
+        <p style="margin:0;color:var(--muted);font-size:.95rem">Stay relaxed while the station records and saves the acquisition trigger.</p>
+      </div>
+
+      <div class="card guide hidden" id="guideCard">
+        <div class="orbs">
+          <div class="orb-col"><div class="orb-wrap"><div class="orb guide-orb" id="orb"></div></div><div class="orb-label">Guide</div></div>
+          <div class="orb-col"><div class="orb-wrap"><div class="orb live-orb" id="liveOrb"></div></div><div class="orb-label">Your breathing</div></div>
+        </div>
+        <p class="guide-text" id="guideText"></p>
+        <p class="guide-count" id="guideCount"></p>
+      </div>
+
+      <div class="card feedback-card" id="feedbackCard"><p class="feedback" id="feedback" aria-live="polite"></p></div>
+
+      <div class="card assist hidden" id="assistCard">
+        <strong>Having trouble?</strong> Press <em>Call staff</em> and someone will come to help.
+      </div>
+      <div class="actions">
+        <button id="assistBtn">Call staff</button>
+        <button id="skipBtn" class="hidden">Skip this step</button>
+        <button id="stopBtn">End and save</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="stage" class="hidden" role="region" aria-label="Eye examination">
+    <div id="stageText"></div>
+    <div id="dot"></div>
+    <div id="stageFeedback" aria-live="polite"></div>
+    <div class="stage-actions"><button id="stageAssist">Call staff</button><button id="stageSkip" class="hidden">Skip this step</button><button id="stageStop">End and save</button></div>
+    <div id="stageDev" class="hidden"><canvas id="gazeMap" width="200" height="120"></canvas><span id="gazeInfo"></span></div>
+    <div id="stageHold"></div>
+  </div>
+
+  <dialog id="consent" aria-labelledby="consentTitle">
+    <h2 id="consentTitle">Ready to start: <span id="consentExamName">Examination</span></h2>
+    <p>This station uses the camera to guide you. For photo examinations, the pictures it takes are saved on this computer for your care team. Video is not saved.</p>
+    <div class="seg-wrap hidden" id="consentEcgMode">
+      <span class="seg-label">ECG Placement Mode</span>
+      <div class="seg" role="group" aria-label="ECG placement mode">
+        <button type="button" id="consentChestBtn" class="active">Chest &amp; Stomach</button>
+        <button type="button" id="consentLimbsBtn">Limbs</button>
+      </div>
+    </div>
+    <p style="margin-bottom:6px;margin-top:14px"><label for="patientId" style="font-size:1rem">Patient ID (optional)</label><br><input id="patientId" type="text" maxlength="64" autocomplete="off" style="font:inherit;padding:10px;border:2px solid var(--line);border-radius:8px;width:100%;margin-top:4px"></p>
+    <div class="actions">
+      <button class="primary" id="consentYes">I agree and start</button>
+      <button id="consentNo">Cancel</button>
+    </div>
+  </dialog>
+
+  <!-- Screen 4: Completion -->
+  <section id="done" class="hidden">
+    <h2 id="doneTitle">All steps are complete</h2>
+    <div class="shots" id="shots"></div>
+    <p class="lead" id="savedNote" style="font-size:1rem;color:var(--muted);margin:0 0 10px"></p>
+    <p id="supabaseNote" class="hidden" style="margin:0 0 12px"></p>
+    <p id="savedLinkWrap" class="hidden" style="margin:0 0 14px"><a class="btn-link" id="savedLink" target="_blank" rel="noopener">Open saved result.json</a></p>
+    <p class="lead" style="font-size:1.1rem;color:var(--muted)">Thank you. You can continue to the next examination or go back.</p>
+    <div class="done-actions">
+      <button class="primary hidden" id="nextExamBtn"></button>
+      <button id="againBtn">Recommended exams</button>
+      <button class="subtle" id="doneChangeReasonBtn">New Voice Intake</button>
+    </div>
+  </section>
+
+  <section id="dev" class="hidden">
+    <dl>
+      <div><dt>Video frames per second</dt><dd id="d_fps">-</dd></div>
+      <div><dt>Analysis per second</dt><dd id="d_ifps">-</dd></div>
+      <div><dt>Model time per analysis (ms)</dt><dd id="d_ms">-</dd></div>
+      <div><dt>Brightness</dt><dd id="d_b">-</dd></div>
+      <div><dt>Contrast</dt><dd id="d_c">-</dd></div>
+      <div><dt>Sharpness</dt><dd id="d_s">-</dd></div>
+      <div><dt>Face / hands / pose</dt><dd id="d_det">-</dd></div>
+      <div><dt>Face width / trend</dt><dd id="d_fw">-</dd></div>
+      <div><dt>Mouth open</dt><dd id="d_open">-</dd></div>
+      <div><dt>Tongue-out score</dt><dd id="d_tg">-</dd></div>
+      <div><dt>Movement</dt><dd id="d_mo">-</dd></div>
+      <div><dt>Electrodes seen (blob size)</dt><dd id="d_ecg">-</dd></div>
+    </dl>
+    <div id="breathDev" class="hidden" style="margin-top:14px">
+      <canvas id="sig" width="520" height="110" style="width:100%;max-width:520px;border:1px solid var(--line);border-radius:8px"></canvas>
+      <div id="sigInfo" style="margin-top:6px"></div>
+    </div>
+    <img id="devVideo" alt="Camera preview" style="display:block;margin-top:14px;max-width:480px;width:100%;border-radius:10px">
+    <p style="margin:14px 0 0"><label><input type="checkbox" id="ovl"> Show landmarks on the video</label></p>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const ICONS = {
+  face: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><ellipse cx="32" cy="32" rx="16" ry="21"/><circle cx="25" cy="28" r="1.8" fill="currentColor"/><circle cx="39" cy="28" r="1.8" fill="currentColor"/><path d="M25 42q7 5 14 0"/></svg>',
+  hand: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 34V16a3 3 0 016 0v14M28 30V10a3 3 0 016 0v20M34 30V12a3 3 0 016 0v22M40 34V20a3 3 0 016 0v20c0 10-6 16-15 16-8 0-12-5-16-12l-5-9a3 3 0 015-3l5 6"/></svg>',
+  electrode: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="38" r="14"/><circle cx="32" cy="38" r="5" fill="currentColor"/><path d="M32 24V8M32 8h14"/></svg>',
+  heart: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M32 54C14 40 8 30 8 22a12 12 0 0124-4 12 12 0 0124 4c0 8-6 18-24 32z"/><path d="M14 30h10l4-8 6 14 4-6h12"/></svg>',
+  eye: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 32C14 20 24 14 32 14s18 6 26 18c-8 12-18 18-26 18S14 44 6 32z"/><circle cx="32" cy="32" r="8"/><circle cx="32" cy="32" r="2" fill="currentColor"/></svg>',
+  mouth: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 28c8-8 36-8 44 0-4 16-40 16-44 0z"/><path d="M18 31h28"/></svg>',
+  tongue: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M10 22c8-6 36-6 44 0-3 8-10 12-22 12S13 30 10 22z"/><path d="M24 33v14a8 8 0 0016 0V33"/><path d="M32 36v10"/></svg>',
+  lungs: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M32 12v26"/><path d="M28 20c-8 2-16 14-16 28 0 5 6 5 10 2l6-6V20zM36 20c8 2 16 14 16 28 0 5-6 5-10 2l-6-6V20z"/></svg>',
+  shoulders: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="18" r="8"/><path d="M10 56c0-12 9-20 22-20s22 8 22 20"/></svg>'
+};
+
+let lastShots = '', guide = null, pendingExam = null, selectedEcgMode = 'chest', voiceOn = true, lastSpeak = -1;
+let current = {status: 'idle'}, devOn = false;
+let allExams = [], selectedReason = null, completedForReason = new Set(), lastMarkedDone = '', showAllExams = false;
+let intakeLang = 'auto', interview = null, recorder = null, vadTimer = null, audioCtx = null;
+let greetingSpoken = false, autoListenNext = false;
+
+function speak(text, lang = 'en', onDone = null) {
+  if (!voiceOn || !text || !window.speechSynthesis) {
+    if (onDone) onDone();
+    return;
+  }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const voices = speechSynthesis.getVoices();
+  const re = lang === 'ta' ? /^ta/i : /^en/i;
+  const v = voices.find(x => re.test(x.lang)) || voices.find(x => /^en/i.test(x.lang));
+  if (v) u.voice = v;
+  u.lang = lang === 'ta' ? 'ta-IN' : 'en-US';
+  u.rate = 0.98;
+  const orb = $('micBtn');
+  if (orb && current.status !== 'running' && (!recorder || recorder.state !== 'recording')) {
+    orb.classList.add('speaking');
+    setTimeout(() => { if (!speechSynthesis.speaking) orb.classList.remove('speaking'); }, 350);
+  }
+  u.onend = () => {
+    if (orb) orb.classList.remove('speaking');
+    if (onDone) onDone();
+  };
+  u.onerror = () => {
+    if (orb) orb.classList.remove('speaking');
+  };
+  speechSynthesis.speak(u);
+}
+
+const post = (url) => fetch(url, {method: 'POST'});
+
+async function refreshVoiceStatus() {
+  try {
+    const st = await (await fetch('/api/voice/status')).json();
+    const sPill = $('sttPill'), sTxt = $('sttText');
+    sPill.classList.remove('on', 'warn');
+    if (st.stt?.ready) { sPill.classList.add('on'); sTxt.textContent = 'Speech: Ready'; }
+    else if (st.stt?.starting) { sPill.classList.add('warn'); sTxt.textContent = 'Speech: Loading'; }
+    else { sTxt.textContent = 'Speech: Offline'; }
+  } catch (e) {}
+}
+
+async function populateMics() {
+  if (!navigator.mediaDevices?.enumerateDevices) return;
+  try {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+    const sel = $('micSelect');
+    const prev = sel.value;
+    sel.innerHTML = devs.length
+      ? devs.map((d, i) => `<option value="${d.deviceId}">${d.label || 'Microphone ' + (i + 1)}</option>`).join('')
+      : '<option value="">Default microphone</option>';
+    const zeb = devs.find(d => /zeb/i.test(d.label));
+    if (prev && devs.some(d => d.deviceId === prev)) sel.value = prev;
+    else if (zeb) sel.value = zeb.deviceId;
+  } catch (e) {}
+}
+
+function speakPromptAndListen(autoListen = false) {
+  if (!interview?.current_question) return;
+  const q = interview.current_question;
+  speak(q.text, interview.language, () => {
+    if (autoListen && (current.status === 'idle' || current.status === 'stopped') && selectedReason === null && interview?.status !== 'emergency' && interview?.status !== 'ready') {
+      startListening();
+    }
+  });
+}
+
+async function ensureInterview(reset = false, speakNow = false) {
+  if (interview && !reset) return interview;
+  const pid = $('patientId').value.trim();
+  const data = await (await fetch('/api/interview/start', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({language: intakeLang, patient_id: pid}),
+  })).json();
+  interview = data;
+  renderInterview();
+  if (speakNow) {
+    speakPromptAndListen(true);
+    // If browser blocked autoplay on first load, unlock speech + mic on the very first interaction
+    if (!greetingSpoken) {
+      greetingSpoken = true;
+      setTimeout(() => {
+        if (!speechSynthesis.speaking && (!recorder || recorder.state !== 'recording')) {
+          const unlock = () => {
+            document.removeEventListener('pointerdown', unlock);
+            if (current.status !== 'running' && selectedReason === null && interview?.status === 'awaiting_complaint') {
+              speakPromptAndListen(true);
+            }
+          };
+          document.addEventListener('pointerdown', unlock, {once: true});
+        }
+      }, 300);
+    }
+  }
+  return interview;
+}
+
+function renderInterview() {
+  if (!interview) return;
+  const isEmerg = interview.emergency_escalated;
+  $('emergBox').classList.toggle('hidden', !isEmerg);
+  if (isEmerg) {
+    $('emergMsg').textContent = interview.current_question?.text || 'Emergency signs detected. Healthcare team alerted.';
+  }
+
+  const cur = interview.current_question;
+  if (cur) {
+    if (interview.requested_language === 'auto' && interview.status === 'awaiting_complaint') {
+      $('promptText').textContent = cur.text_en;
+      $('promptAlt').textContent = cur.text_ta;
+    } else {
+      $('promptText').textContent = cur.text;
+      $('promptAlt').textContent = interview.language === 'ta' ? cur.text_en : cur.text_ta;
+    }
+    const ch = cur.choices || [];
+    $('choicesGrid').innerHTML = ch.map((c, idx) =>
+      `<button type="button" class="choice-chip" data-cid="${c.id}"><span class="choice-num">${idx + 1}</span><span>${c.label}</span></button>`
+    ).join('');
+    document.querySelectorAll('.choice-chip').forEach(btn => {
+      btn.onclick = () => {
+        stopListening(true);
+        const label = btn.querySelector('span:last-child').textContent;
+        submitInterviewAnswer(label, null, 'choice', btn.dataset.cid);
+      };
+    });
+  } else {
+    $('choicesGrid').innerHTML = '';
+  }
+
+  if (interview.last_transcript_text) {
+    $('heardText').innerHTML = `Heard: <strong>"${interview.last_transcript_text}"</strong>`;
+  } else {
+    $('heardText').textContent = 'Speak or tap one of the choices above.';
+  }
+  const cats = interview.matched_categories || [];
+  $('kwStrip').innerHTML = cats.map(c => `<span class="pill ok">${c.title}</span>`).join('');
+}
+
+async function submitInterviewAnswer(transcriptText, sttResult = null, source = 'speech', choiceId = null) {
+  const iv = await ensureInterview(false);
+  const data = await (await fetch('/api/interview/answer', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({
+      interview_id: iv.interview_id,
+      transcript_text: transcriptText,
+      stt_result: sttResult,
+      source,
+      choice_id: choiceId,
+    }),
+  })).json();
+  interview = data;
+  renderInterview();
+
+  if (interview.status === 'emergency') {
+    speak(interview.current_question?.text || 'Alerting staff now.', interview.language);
+    return;
+  }
+
+  if (interview.status === 'ready') {
+    // Narrowing complete -> route immediately to the required examination(s) and start!
+    const examIds = interview.recommended_exams || ['breathing', 'oral'];
+    const cats = (interview.matched_categories || []).map(c => c.title).join(', ');
+    selectedReason = {
+      id: interview.triage_reason || 'all',
+      title: cats ? cats : 'Recommended Checkup',
+      exams: examIds,
+      fromVoice: true,
+    };
+    completedForReason = new Set();
+    showAllExams = false;
+    renderPicker();
+    renderVisibility(current.status);
+
+    const firstExam = allExams.find(e => e.id === examIds[0]);
+    if (firstExam) {
+      const msg = interview.language === 'ta'
+        ? `புரிந்தது. இப்போது ${firstExam.title} பரிசோதனையைத் தொடங்குகிறோம்.`
+        : `Got it. Starting ${firstExam.title} now.`;
+      speak(msg, interview.language, () => openConsentFor(firstExam.id));
+    }
+    return;
+  }
+
+  if (interview.current_question) {
+    speakPromptAndListen(true);
+  }
+}
+
+function stopListening(discard = false) {
+  if (vadTimer) { clearInterval(vadTimer); vadTimer = null; }
+  if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+  $('micBtn').classList.remove('listening');
+  if (recorder && recorder.state === 'recording') {
+    recorder._discard = discard;
+    recorder.stop();
+  }
+}
+
+async function startListening() {
+  if (recorder?.state === 'recording') {
+    stopListening(false);
+    return;
+  }
+  try {
+    speechSynthesis && speechSynthesis.cancel();
+    await ensureInterview(false);
+    const devId = $('micSelect').value;
+    const audioCfg = devId ? {deviceId: {exact: devId}, noiseSuppression: true, echoCancellation: true} : {noiseSuppression: true, echoCancellation: true};
+    const stream = await navigator.mediaDevices.getUserMedia({audio: audioCfg});
+    populateMics();
+    const chunks = [];
+    recorder = new MediaRecorder(stream);
+    recorder._discard = false;
+    recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    recorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      if (recorder._discard || !chunks.length) {
+        $('micStatus').textContent = 'Tap the mic to speak';
+        return;
+      }
+      sendAudioToStt(new Blob(chunks, {type: recorder.mimeType}));
+    };
+
+    // Web Audio API silence auto-stop: stops ~1.6 s after patient finishes speaking (max 10 s)
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = audioCtx.createMediaStreamSource(stream);
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 512;
+    src.connect(analyser);
+    const buf = new Uint8Array(analyser.fftSize);
+    const startedAt = performance.now();
+    let heardSpeech = false, lastSpeechAt = startedAt;
+
+    recorder.start();
+    $('micBtn').classList.add('listening');
+    $('micStatus').textContent = 'Listening... speak now';
+
+    vadTimer = setInterval(() => {
+      if (!recorder || recorder.state !== 'recording') return;
+      analyser.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) {
+        const d = (buf[i] - 128) / 128;
+        sum += d * d;
+      }
+      const rms = Math.sqrt(sum / buf.length);
+      const now = performance.now();
+      if (rms > 0.025) {
+        heardSpeech = true;
+        lastSpeechAt = now;
+      }
+      if (heardSpeech && now - lastSpeechAt > 1550) {
+        stopListening(false);
+      } else if (!heardSpeech && now - startedAt > 7500) {
+        stopListening(false);
+      } else if (now - startedAt > 11000) {
+        stopListening(false);
+      }
+    }, 100);
+  } catch (e) {
+    $('micStatus').textContent = 'Mic unavailable — tap a choice below';
+  }
+}
+
+async function sendAudioToStt(blob) {
+  $('micBtn').classList.add('thinking');
+  $('micBtn').disabled = true;
+  $('micStatus').textContent = 'Understanding your speech...';
+  try {
+    const langParam = intakeLang === 'en' || intakeLang === 'ta' ? '?language=' + intakeLang : '';
+    const res = await fetch('/api/voice/transcribe' + langParam, {method: 'POST', body: blob});
+    const data = await res.json();
+    const transcriptText = (data.transcript_text || '').trim();
+    if (!transcriptText) {
+      $('micStatus').textContent = 'Did not catch that — tap mic to speak or tap a choice';
+    } else {
+      $('micStatus').textContent = 'Tap the mic to speak';
+      await submitInterviewAnswer(transcriptText, data.stt, 'speech');
+    }
+  } catch (e) {
+    $('micStatus').textContent = 'Speech service busy — tap a choice below';
+  }
+  $('micBtn').classList.remove('thinking');
+  $('micBtn').disabled = false;
+}
+
+function syncEcgModeButtons(mode) {
+  selectedEcgMode = mode;
+  ['pickerChestBtn', 'consentChestBtn', 'modeChestBtn'].forEach(id => { if ($(id)) $(id).classList.toggle('active', mode === 'chest'); });
+  ['pickerLimbsBtn', 'consentLimbsBtn', 'modeLimbsBtn'].forEach(id => { if ($(id)) $(id).classList.toggle('active', mode === 'limbs'); });
+}
+
+function openConsentFor(examId) {
+  pendingExam = examId;
+  const ex = allExams.find(e => e.id === examId);
+  $('consentExamName').textContent = ex ? ex.title : 'Examination';
+  $('consentEcgMode').classList.toggle('hidden', pendingExam !== 'ecg');
+  syncEcgModeButtons(selectedEcgMode);
+  speechSynthesis && speechSynthesis.getVoices();
+  $('consent').showModal();
+}
+
+function renderPicker() {
+  if (!selectedReason) return;
+  const byId = Object.fromEntries(allExams.map(e => [e.id, e]));
+  const examIds = showAllExams ? allExams.map(e => e.id) : selectedReason.exams;
+  const ordered = examIds.map(id => byId[id]).filter(Boolean);
+  const doneCount = ordered.filter(e => completedForReason.has(e.id)).length;
+  $('pathwayLabel').textContent = selectedReason.fromVoice ? 'Required examination from Voice Intake' : 'Examinations';
+  $('pathwayTitle').textContent = selectedReason.title;
+  $('pathwayProgress').textContent = `${doneCount} of ${ordered.length} completed`;
+  $('showAllToggleBtn').textContent = showAllExams ? 'Show required only' : 'Show all exams';
+
+  const firstTodo = ordered.find(e => !completedForReason.has(e.id));
+  const soon = (showAllExams || selectedReason.id === 'all') ? ['Blood pressure', 'Oxygen and heart rate'] : [];
+
+  $('examList').innerHTML = ordered.map((e, idx) => {
+    const isDone = completedForReason.has(e.id);
+    const isNext = firstTodo && firstTodo.id === e.id;
+    const ecgToggle = e.id === 'ecg' ? `
+      <div class="seg-wrap" onclick="event.stopPropagation()">
+        <span class="seg-label">Placement mode</span>
+        <div class="seg" role="group" aria-label="ECG placement mode">
+          <button type="button" id="pickerChestBtn" class="active" onclick="event.stopPropagation(); syncEcgModeButtons('chest')">Chest &amp; Stomach</button>
+          <button type="button" id="pickerLimbsBtn" onclick="event.stopPropagation(); syncEcgModeButtons('limbs')">Limbs</button>
+        </div>
+      </div>` : '';
+    const statusPill = isDone ? '<span class="pill ok">Completed</span>' : isNext ? '<span class="pill">Start next</span>' : '<span class="pill muted">Step ' + (idx + 1) + '</span>';
+    return `<div class="exam-card primary-exam ${isDone ? 'completed-card' : isNext ? 'recommended' : ''}" role="button" tabindex="0" data-id="${e.id}">
+      <div>
+        <div class="exam-head">
+          <div class="order-num">${isDone ? '✓' : idx + 1}</div>
+          <div><strong>${e.title}</strong>${statusPill}</div>
+        </div>
+        <span>${e.blurb}</span>
+      </div>${ecgToggle}</div>`;
+  }).join('') + soon.map(s => `<div class="exam-card soon" aria-disabled="true"><div><strong>${s}</strong><span>Not available yet</span></div></div>`).join('');
+
+  syncEcgModeButtons(selectedEcgMode);
+  document.querySelectorAll('.primary-exam').forEach(card => {
+    const open = () => openConsentFor(card.dataset.id);
+    card.onclick = open;
+    card.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); } };
+  });
+}
+
+function renderVisibility(status) {
+  const idle = status === 'idle' || status === 'stopped';
+  $('triage').classList.toggle('hidden', !idle || selectedReason !== null);
+  $('picker').classList.toggle('hidden', !idle || selectedReason === null);
+  $('run').classList.toggle('hidden', status !== 'running');
+}
+
+function renderEcgPanel(wf, mode) {
+  const isEcg = wf.exam === 'ecg';
+  $('ecgBar').classList.toggle('hidden', !isEcg);
+  if (!isEcg) return;
+  syncEcgModeButtons(mode);
+  const sid = wf.step.id || '';
+  let sub = '';
+  if (mode === 'limbs') {
+    if (sid.startsWith('pick_')) sub = 'Phase 1: Show colour';
+    else if (sid === 'attach_ll') sub = 'Phase 2: Follow ankle guide';
+    else if (sid.startsWith('attach_')) sub = 'Phase 2: Attach & verify';
+    else if (sid === 'record') sub = 'Phase 3: Taking ECG data';
+  } else {
+    sub = sid === 'record' ? 'Recording' : sid === 'check' ? 'Final check' : 'Torso placement';
+  }
+  $('ecgSubPhase').textContent = sub;
+
+  const doneSet = new Set((wf.steps || []).filter(s => s.done).map(s => s.id));
+  const leads = [
+    {code: 'RA', label: 'Red (RA)', colour: 'red', chestId: 'place_ra', limbDone: 'attach_ra', limbActive: ['pick_ra', 'attach_ra']},
+    {code: 'LA', label: 'Yellow (LA)', colour: 'yellow', chestId: 'place_la', limbDone: 'attach_la', limbActive: ['pick_la', 'attach_la']},
+    {code: 'LL', label: 'Green (LL)', colour: 'green', chestId: 'place_ll', limbDone: 'attach_ll', limbActive: ['pick_ll', 'attach_ll']},
+  ];
+  $('ecgLegend').innerHTML = leads.map(l => {
+    const done = mode === 'limbs' ? doneSet.has(l.limbDone) : doneSet.has(l.chestId);
+    const active = mode === 'limbs' ? l.limbActive.includes(sid) : sid === l.chestId;
+    return `<span class="lead-pill ${done ? 'done' : active ? 'active' : ''}"><span class="swatch ${l.colour}"></span>${l.label}${done ? ' ✓' : ''}</span>`;
+  }).join('');
+}
+
+function render(s) {
+  const wf = s.workflow, status = wf.status;
+  if (s.error) { $('err').textContent = s.error; $('err').classList.remove('hidden'); }
+  else $('err').classList.add('hidden');
+  if (current._exams === undefined) {
+    allExams = s.exams || [];
+    if (s.ecg_mode) selectedEcgMode = s.ecg_mode;
+    ensureInterview(false, true);
+    populateMics();
+    refreshVoiceStatus();
+    setInterval(refreshVoiceStatus, 5000);
+    current._exams = true;
+  }
+
+  renderVisibility(status);
+  if (status !== 'running') { guide = null; $('stage').classList.add('hidden'); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+  const finished = status === 'completed' || status === 'ended';
+  $('done').classList.toggle('hidden', !finished);
+  if (finished) {
+    if (status === 'completed' && wf.exam && lastMarkedDone !== wf.exam + '_' + (s.saved && s.saved.folder || '')) {
+      completedForReason.add(wf.exam);
+      lastMarkedDone = wf.exam + '_' + (s.saved && s.saved.folder || '');
+      renderPicker();
+    }
+    $('doneTitle').textContent = status === 'ended' ? 'Saved. The examination was ended early.' : 'All steps are complete';
+    const sv = s.saved;
+    $('savedNote').textContent = !sv ? 'Saving your results...' : sv.status === 'error' ? 'Your results could not be saved: ' + sv.error : 'Results saved in ' + sv.folder + (wf.steps.some(x => x.skipped) ? ' (some steps were skipped)' : '');
+    if (sv && sv.result_json) {
+      $('savedLink').href = '/results/' + sv.result_json.replace(/^data[\\/]+results[\\/]+/i, '').replace(/\\/g, '/');
+      $('savedLinkWrap').classList.remove('hidden');
+    } else {
+      $('savedLinkWrap').classList.add('hidden');
+    }
+    const sb = sv && sv.supabase;
+    if (sb && sb.status && sb.status !== 'no_eligible_images') {
+      let cls = 'pill', txt = '';
+      if (sb.status === 'uploading') { cls = 'pill warn'; txt = 'Uploading image to Supabase...'; }
+      else if (sb.status === 'uploaded') {
+        cls = 'pill ok';
+        const labels = (sb.uploads || []).map(u => `${u.input_label} (job: ${u.job_status || 'pending'})`).join(', ');
+        txt = 'Supabase uploaded: ' + labels;
+      } else if (sb.status === 'skipped') {
+        cls = 'pill muted'; txt = 'Supabase upload skipped: ' + (sb.reason || 'not configured');
+      } else {
+        cls = 'pill bad';
+        const errs = (sb.errors || []).map(e => e.error).join('; ');
+        txt = 'Supabase upload error: ' + (errs || sb.status);
+      }
+      $('supabaseNote').innerHTML = `<span class="${cls}">${txt}</span>`;
+      $('supabaseNote').classList.remove('hidden');
+    } else {
+      $('supabaseNote').classList.add('hidden');
+    }
+    const nextId = selectedReason ? selectedReason.exams.find(id => !completedForReason.has(id)) : null;
+    const nextObj = nextId ? allExams.find(e => e.id === nextId) : null;
+    $('nextExamBtn').classList.toggle('hidden', !nextObj);
+    if (nextObj) {
+      $('nextExamBtn').textContent = `Next: ${nextObj.title} →`;
+      $('nextExamBtn').dataset.id = nextObj.id;
+    }
+  }
+  if (finished) {
+    const sig = JSON.stringify((wf.results || []).map(r => [r.label, r.attempt, r.verified])) + devOn;
+    if (sig !== lastShots) { lastShots = sig; $('shots').innerHTML = (wf.results || []).map(resultHtml).join(''); (wf.results || []).forEach(drawReport); }
+  } else lastShots = '';
+  if (finished && lastSpeak !== wf.speak_id) { lastSpeak = wf.speak_id; speak(wf.speak); }
+
+  if (status === 'running') {
+    stopListening(true);
+    if (!$('video').src.endsWith('/video')) $('video').src = '/video';
+    $('cam').dataset.state = wf.state;
+    $('badge').textContent = {DETECTING: 'Watching', CORRECT: 'Good', INCORRECT: 'Needs adjusting',
+                              UNCERTAIN: "Can't see clearly", NOT_STARTED: 'Waiting'}[wf.state] || wf.state;
+    $('hold').style.width = (wf.progress * 100) + '%';
+    $('stepTitle').textContent = wf.step.title;
+    $('instruction').textContent = wf.step.instruction;
+    $('icon').innerHTML = ICONS[wf.step.icon] || '';
+    $('feedback').textContent = wf.message; $('feedback').dataset.state = wf.state;
+    $('feedbackCard').dataset.state = wf.state;
+    $('stepsMeta').textContent = `Step ${wf.step_index + 1} of ${wf.step_count}`;
+    $('steps').innerHTML = wf.steps.map((st, i) =>
+      `<li class="${st.skipped ? 'skipped' : st.done ? 'done' : i === wf.step_index ? 'current' : ''}">${st.title}</li>`).join('');
+    renderEcgPanel(wf, s.ecg_mode || selectedEcgMode);
+
+    const ankleG = wf.guide && wf.guide.kind === 'ecg_ankle' ? wf.guide : null;
+    $('ankleGuideCard').classList.toggle('hidden', !ankleG);
+    if (ankleG) {
+      $('ankleCountdown').textContent = `${ankleG.remaining} s`;
+      $('ankleTimerFill').style.width = Math.min((ankleG.elapsed / Math.max(ankleG.length, 0.1)) * 100, 100) + '%';
+    }
+    const acqG = wf.guide && wf.guide.kind === 'ecg_acquire' ? wf.guide : null;
+    $('acquireGuideCard').classList.toggle('hidden', !acqG);
+    if (acqG) {
+      $('acquireCountdown').textContent = `${Math.max(Math.ceil((1 - wf.progress) * 5), 1)} s`;
+    }
+
+    $('assistCard').classList.toggle('hidden', !wf.assist_offered || wf.assist_requested);
+    $('assistBtn').dataset.ack = wf.assist_acknowledged ? 1 : 0;
+    $('skipBtn').classList.toggle('hidden', !wf.skip_available); $('stageSkip').classList.toggle('hidden', !wf.skip_available);
+    $('assistBtn').disabled = wf.assist_requested;
+    $('assistBtn').textContent = wf.assist_acknowledged ? 'Staff are coming' : wf.assist_requested ? 'Staff called' : 'Call staff';
+    const g = (wf.guide && wf.guide.kind === 'breathing') ? wf.guide : null;
+    guide = g ? Object.assign({}, g, {at: performance.now()}) : null;
+    $('guideCard').classList.toggle('hidden', !g);
+    $('guideCard').classList.toggle('paused', !!(g && g.paused));
+    if (g) {
+      $('guideText').textContent = g.paused ? 'Paused' : ({prep: 'Get ready', in: 'Breathe in', out: 'Breathe out'}[g.phase] || '');
+      $('guideCount').textContent = g.phase === 'prep' ? '' : `Breath ${g.cycle} of ${g.cycles}`;
+    }
+    $('instruction').classList.toggle('hidden', !!g);
+    const tg = wf.target || null, eg = wf.guide && wf.guide.kind === 'eye_calibration' ? wf.guide : null;
+    $('stage').classList.toggle('hidden', !tg);
+    if (tg) {
+      $('dot').style.left = (tg[0] * 100) + '%'; $('dot').style.top = (tg[1] * 100) + '%';
+      $('stageText').innerHTML = `${wf.step.title}<small>Step ${wf.step_index + 1} of ${wf.step_count}${eg ? ` &middot; dot ${eg.point} of ${eg.points}` : ''}</small>`;
+      $('stageFeedback').textContent = wf.message; $('stageFeedback').dataset.state = wf.state;
+      $('stageHold').style.width = (wf.progress * 100) + '%';
+      $('stageAssist').disabled = wf.assist_requested;
+      $('stageAssist').textContent = wf.assist_acknowledged ? 'Staff are coming' : wf.assist_requested ? 'Staff called' : 'Call staff';
+      $('stageDev').classList.toggle('hidden', !devOn);
+      if (devOn) drawGaze((s.dev || {}).eye || {}, tg);
+    }
+    if (lastSpeak !== wf.speak_id) { lastSpeak = wf.speak_id; speak(wf.speak); }
+  }
+
+  if (devOn) {
+    const d = s.dev, q = d.quality || {};
+    $('d_fps').textContent = d.fps; $('d_ifps').textContent = d.infer_fps; $('d_ms').textContent = d.infer_ms;
+    $('d_b').textContent = q.brightness ?? '-'; $('d_c').textContent = q.contrast ?? '-'; $('d_s').textContent = q.sharpness ?? '-';
+    const b = d.breath || {};
+    $('breathDev').classList.toggle('hidden', !b.signal);
+    if (b.signal) { drawSignal(b); $('sigInfo').textContent = `Counted by camera: ${b.count} | swing ${b.swing} (${b.valid ? 'signal ok' : 'signal too weak'}) | active ${b.active_s}s`; }
+    $('d_ecg').textContent = Object.keys(d.ecg || {}).length ? Object.entries(d.ecg).map(([k, v]) => k + ' ' + v).join(', ') : '-';
+    const f = d.face || {};
+    $('d_fw').textContent = f.width !== undefined ? `${f.width} / ${f.trend}` : '-';
+    $('d_open').textContent = f.open ?? '-'; $('d_tg').textContent = f.tongue ?? '-'; $('d_mo').textContent = f.motion ?? '-';
+    $('d_det').textContent = `${d.faces} / ${d.hands} / ${d.pose ? 1 : 0}`;
+  }
+  current.status = status;
+}
+
+const cap = t => t[0].toUpperCase() + t.slice(1);
+function resultHtml(r) {
+  if (r.label === 'breathing' && r.data) {
+    const d = r.data, v = d.verified;
+    const rows = (d.breaths || []).map(b => `<tr><td>${b.n}</td><td>${b.t.toFixed(1)} s</td><td>${b.interval ? b.interval.toFixed(1) + ' s' : '-'}</td></tr>`).join('');
+    return `<div class="report ${v ? '' : 'warn'}" id="rep">
+      <h3>Breathing report</h3>
+      <div>${v ? 'Counted by the camera and matches the guide.' : 'The camera could not confirm the count. Not verified.'}</div>
+      <dl class="stats">
+        <div><dt>Guided breaths</dt><dd>${d.guided_cycles}</dd></div>
+        <div><dt>Counted by camera</dt><dd>${d.observed_cycles}</dd></div>
+        <div><dt>Camera rate (estimate)</dt><dd>${d.observed_rate_per_min_estimate ?? '-'} per min</dd></div>
+        <div><dt>Guide pace</dt><dd>${d.pace_in_s} s in, ${d.pace_out_s} s out</dd></div>
+        <div><dt>Paused</dt><dd>${d.paused_s} s</dd></div>
+        <div><dt>Attempt</dt><dd>${d.attempt}</dd></div>
+      </dl>
+      <canvas id="repChart" width="720" height="230"></canvas>
+      <p class="note">Shaded: the guide says breathe in. Line: your chest movement as the camera saw it. Dots: breaths the camera counted.</p>
+      <table><tr><th>Breath</th><th>At</th><th>Since previous</th></tr>${rows}</table>
+      <p class="note">${d.note}. Pulse oximeter: ${d.sensor}.</p>
+      ${d.record ? `<p><a href="${d.record}" download>Download this data (JSON)</a></p>` : ''}
+    </div>`;
+  }
+  if (r.label === 'ecg' && r.data) {
+    const d = r.data;
+    const modeLabel = d.mode === 'limbs' ? 'Limbs' : 'Chest & Stomach';
+    const trig = d.trigger ? `<br><small style="color:var(--muted)">Trigger stored: ${d.trigger.started_at || '-'} &rarr; ${d.trigger.completed_at || '-'} (${d.trigger.trigger_file || 'data/ecg_triggers.jsonl'})</small>` : '';
+    return `<div class="summary-card ${d.verified === false ? 'warn' : ''}"><strong>ECG</strong> <span class="pill">${modeLabel}</span><br><br>${d.summary || ''}${trig}</div>`;
+  }
+  if (!r.url) return `<div class="summary-card ${r.verified === false ? 'warn' : ''}"><strong>${cap(r.label)}</strong><br>${r.summary || ''}</div>`;
+  return `<figure><img src="${r.url}" alt="${r.label} photo"><figcaption>${cap(r.label.replace(/_/g, ' '))} photo<small>${r.attempt > 1 ? 'Attempt ' + r.attempt : 'First attempt'}${r.quality_ok === false ? ' &middot; lower quality kept' : ''}${r.note === 'timeout_fallback' ? ' &middot; gaze not confirmed' : ''}${devOn && r.quality && r.quality.sharpness ? ' &middot; sharpness ' + r.quality.sharpness + ', brightness ' + r.quality.brightness : ''}</small></figcaption></figure>`;
+}
+
+function drawReport(r) {
+  if (r.label !== 'breathing' || !r.data) return;
+  const d = r.data, c = $('repChart'); if (!c || !d.series || d.series.t.length < 2) return;
+  const x = c.getContext('2d'), W = c.width, H = c.height, pad = 28;
+  const total = d.guide.cycles * (d.guide.in_s + d.guide.out_s);
+  const X = t => pad + t / total * (W - 2 * pad);
+  const lo = Math.min(...d.series.v), hi = Math.max(...d.series.v), rng = Math.max(hi - lo, 0.5);
+  const Y = v => H - pad - (v - lo) / rng * (H - 2 * pad);
+  x.fillStyle = 'rgba(15,92,115,.12)';
+  for (let i = 0; i < d.guide.cycles; i++) { const t0 = i * (d.guide.in_s + d.guide.out_s); x.fillRect(X(t0), pad / 2, X(t0 + d.guide.in_s) - X(t0), H - pad * 1.5); }
+  x.strokeStyle = '#cddad5'; x.beginPath(); x.moveTo(pad, H - pad); x.lineTo(W - pad, H - pad); x.stroke();
+  x.fillStyle = '#5b6f76'; x.font = '12px sans-serif';
+  for (let t = 0; t <= total; t += 10) x.fillText(t + ' s', X(t) - 8, H - 8);
+  x.strokeStyle = '#0f5c73'; x.lineWidth = 2; x.beginPath();
+  d.series.t.forEach((t, i) => { const px = X(t), py = Y(d.series.v[i]); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke();
+  x.fillStyle = '#1c8a5a';
+  (d.breaths || []).forEach(b => {
+    let k = 0; while (k < d.series.t.length - 1 && d.series.t[k] < b.t) k++;
+    x.beginPath(); x.arc(X(b.t), Y(d.series.v[k]), 5, 0, 7); x.fill();
+  });
+}
+
+function drawGaze(e, tg) {
+  const c = $('gazeMap'), x = c.getContext('2d'), W = c.width, H = c.height;
+  x.clearRect(0, 0, W, H); x.strokeStyle = '#4b6a70'; x.strokeRect(0.5, 0.5, W - 1, H - 1);
+  x.strokeStyle = '#fff'; x.beginPath(); x.arc(tg[0] * W, tg[1] * H, 7, 0, 7); x.stroke();
+  if (e.gaze) { x.fillStyle = '#6fd6a0'; x.beginPath(); x.arc(e.gaze[0] * W, e.gaze[1] * H, 5, 0, 7); x.fill(); }
+  $('gazeInfo').textContent = e.usable ? `gaze ${e.gaze ? e.gaze.join(', ') : 'none'} | spread ${e.disp} | calib err ${e.calib_err}` : 'gaze not calibrated';
+}
+
+function animate() {
+  if (guide && !guide.paused) {
+    const e = Math.min(guide.elapsed + (performance.now() - guide.at) / 1000, guide.length), f = e / guide.length;
+    const sc = guide.phase === 'in' ? 0.55 + 0.45 * f : guide.phase === 'out' ? 1 - 0.45 * f : 0.55;
+    $('orb').style.transform = `scale(${sc})`;
+  }
+  if (guide && guide.kind === 'breathing') $('liveOrb').style.transform = `scale(${0.55 + 0.45 * (guide.live ?? 0.5)})`;
+  requestAnimationFrame(animate);
+}
+animate();
+
+function drawSignal(b) {
+  const c = $('sig'), x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height);
+  const v = b.signal || []; if (v.length < 2) return;
+  const lo = Math.min(...v), hi = Math.max(...v), rng = Math.max(hi - lo, 0.5);
+  x.strokeStyle = '#0f5c73'; x.lineWidth = 2; x.beginPath();
+  v.forEach((y, i) => { const px = i / (v.length - 1) * c.width, py = c.height - 8 - (y - lo) / rng * (c.height - 16); i ? x.lineTo(px, py) : x.moveTo(px, py); });
+  x.stroke();
+}
+
+function connect() {
+  const ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen = () => { $('connPill').classList.add('on'); $('connText').textContent = 'Connected'; };
+  ws.onmessage = e => render(JSON.parse(e.data));
+  ws.onclose = () => { $('connPill').classList.remove('on'); $('connText').textContent = 'Reconnecting'; setTimeout(connect, 1000); };
+}
+connect();
+
+// Language toggle & Voice orb
+document.querySelectorAll('.lang-seg button').forEach(btn => {
+  btn.onclick = () => {
+    stopListening(true);
+    intakeLang = btn.dataset.lang;
+    document.querySelectorAll('.lang-seg button').forEach(b => b.classList.toggle('active', b === btn));
+    ensureInterview(true, true);
+  };
+});
+
+$('micBtn').onclick = () => startListening();
+$('repeatQBtn').onclick = () => speakPromptAndListen(true);
+$('newIntakeBtn').onclick = () => {
+  stopListening(true);
+  ensureInterview(true, true);
+};
+$('allExamsTopBtn').onclick = async () => {
+  stopListening(true);
+  if (current.status === 'running') await post('/api/stop');
+  selectedReason = {id: 'all', title: 'All Station Examinations', exams: allExams.map(e => e.id), fromVoice: false};
+  showAllExams = true;
+  renderPicker();
+  renderVisibility('idle');
+};
+
+$('showAllToggleBtn').onclick = () => { showAllExams = !showAllExams; renderPicker(); };
+$('changeReasonBtn').onclick = () => {
+  selectedReason = null;
+  renderVisibility(current.status);
+  ensureInterview(true, true);
+};
+$('doneChangeReasonBtn').onclick = async () => {
+  selectedReason = null;
+  await post('/api/stop');
+  renderVisibility('idle');
+  ensureInterview(true, true);
+};
+$('nextExamBtn').onclick = async () => { const id = $('nextExamBtn').dataset.id; await post('/api/stop'); if (id) openConsentFor(id); };
+
+$('consentChestBtn').onclick = () => syncEcgModeButtons('chest');
+$('consentLimbsBtn').onclick = () => syncEcgModeButtons('limbs');
+$('modeChestBtn').onclick = () => { syncEcgModeButtons('chest'); lastSpeak = -1; post('/api/ecg/mode/chest'); };
+$('modeLimbsBtn').onclick = () => { syncEcgModeButtons('limbs'); lastSpeak = -1; post('/api/ecg/mode/limbs'); };
+
+$('consentNo').onclick = () => $('consent').close();
+$('consentYes').onclick = async () => {
+  $('consent').close(); lastSpeak = -1;
+  if (pendingExam === 'eye' && document.documentElement.requestFullscreen) { try { await document.documentElement.requestFullscreen(); } catch (e) {} }
+  const modeQ = pendingExam === 'ecg' ? '&mode=' + encodeURIComponent(selectedEcgMode) : '';
+  const reasonQ = selectedReason ? '&reason=' + encodeURIComponent(selectedReason.id) : '';
+  const ivQ = interview?.interview_id ? '&interview_id=' + encodeURIComponent(interview.interview_id) : '';
+  await post('/api/start/' + pendingExam + '?consent=1&patient_id=' + encodeURIComponent($('patientId').value.trim()) + modeQ + reasonQ + ivQ);
+};
+const finishNow = () => { speechSynthesis && speechSynthesis.cancel(); lastSpeak = -1; post('/api/finish'); };
+$('stageStop').onclick = finishNow;
+$('stageSkip').onclick = () => post('/api/skip');
+$('skipBtn').onclick = () => post('/api/skip');
+$('stageAssist').onclick = () => post('/api/assist');
+$('stopBtn').onclick = finishNow;
+$('assistBtn').onclick = () => post('/api/assist');
+$('againBtn').onclick = () => post('/api/stop');
+$('voiceBtn').onclick = () => {
+  voiceOn = !voiceOn;
+  $('voiceBtn').textContent = 'Voice: ' + (voiceOn ? 'on' : 'off');
+  $('voiceBtn').setAttribute('aria-pressed', voiceOn);
+  if (!voiceOn) speechSynthesis && speechSynthesis.cancel();
+};
+$('devBtn').onclick = () => { devOn = !devOn; $('dev').classList.toggle('hidden', !devOn); if (devOn) $('devVideo').src = '/video'; else $('devVideo').removeAttribute('src'); $('devBtn').setAttribute('aria-pressed', devOn); };
+$('ovl').onchange = e => post('/api/overlay/' + (e.target.checked ? 1 : 0));
+</script>
+</body>
+</html>
