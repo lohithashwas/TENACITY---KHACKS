@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+data/results/*
+!data/results/.gitkeep
+data/interviews/*
+data/phcc.sqlite3
+data/assist_requests.jsonl
+data/ecg_triggers.jsonl
+models/*.task
