@@ -10,14 +10,20 @@ const terminal=new Set(['completed','rejected','no-answer','busy','failed','canc
 function canCall(){return state.verified&&!sending&&!state.busy&&!state.cooldown&&!followups.some(r=>!terminal.has(r.status));}
 function element(tag,cls,text){const el=document.createElement(tag);el.className=cls||'';if(text!==undefined)el.textContent=text;return el;}
 function render(){
+
+ $('agentName').textContent=state.agent?.name||'Kavya';$('connection').textContent=state.verified?'Connected to Bolna ✓':state.configured?'Verifying account…':'Add your Bolna account to begin';$('provider').textContent=state.agent?.provider||'—';$('caller').textContent='Calls use the phone number in the selected patient record.';
+ $('summaryStatus').textContent=state.agent?.summaryEnabled?'Call summaries enabled':'Call summaries are off. Enable them for future calls.';$('enableSummary').hidden=!state.verified||state.agent?.summaryEnabled;
  const list=$('patients');list.replaceChildren();
  for(const p of patients){
    const card=element('article','patient');const row=element('div','row');row.append(element('h3','',p.name_tamil),element('span','badge',p.id));card.append(row,element('div','tiny',(p.name!==p.name_tamil?p.name+' · ':'')+p.phone));
    for(const m of p.medicines)card.append(element('p','tiny',`${m.name_tamil!==m.name?m.name_tamil+' ('+m.name+')':m.name} — ${timing(m)}`));
    list.append(card);
  }
- $('activity').textContent='Patient records loaded.';
+ $('activity').textContent=state.verified?'Agent connected.':'Connect your account to continue.';
 }
-async function refresh(){if(refreshing)return;refreshing=true;try{patients=(await api('/api/patients')).patients;render();}catch(err){message(err.message,true);}finally{refreshing=false;}}
+async function refresh(){if(refreshing)return;refreshing=true;try{state=await api('/api/bolna/status');if(state.configured&&!state.verified){await api('/api/bolna/verify',{});state=await api('/api/bolna/status');}patients=(await api('/api/patients')).patients;render();}catch(err){message(err.message,true);}finally{refreshing=false;}}
+$('toggle').onclick=()=>{$('settings').hidden=!$('settings').hidden;};
+$('settings').onsubmit=async e=>{e.preventDefault();try{await api('/api/bolna/settings',{key:$('key').value.trim(),agentId:$('agentId').value.trim(),from:$('from').value.trim()});$('key').value='';$('settings').hidden=true;message('Kavya connected.');await refresh();}catch(err){message(err.message,true);}};
+$('enableSummary').onclick=async()=>{try{await api('/api/bolna/summary',{});await refresh();}catch(err){message(err.message,true);}};
 $('refresh').onclick=refresh;
 refresh();setInterval(refresh,12000);
