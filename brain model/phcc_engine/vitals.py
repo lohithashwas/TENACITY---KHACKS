@@ -94,9 +94,12 @@ def add_patient_data(case, window=120):
             notes.append(f"{name}: table {table} is empty")
     out = {**case, "vitals": found, "interview": talk, "anchor_time": anchor.isoformat(), "notes": notes}
     if talk:
-        out["patient_id"] = talk["patient_id"]
+        if talk.get("patient_id"):
+            out["patient_id"] = talk["patient_id"]
         out["consultation"] = {"symptoms": talk["categories"],
                                "factors": {"allergy": True} if "allergy" in talk["categories"] else {}}
+    if not out.get("patient_id"):
+        out["patient_id"] = "UNKNOWN"
     return out
 
 
