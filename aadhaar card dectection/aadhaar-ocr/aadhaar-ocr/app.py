@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 from pathlib import Path
@@ -5,7 +6,11 @@ import re
 import cv2
 import numpy as np
 import streamlit as st
+import streamlit.components.v1 as components
 from core import extract, ocr, output, quality
+
+_CAM_DIR = Path(__file__).resolve().parent / "cam_component"
+_aadhaar_cam = components.declare_component("aadhaar_cam", path=str(_CAM_DIR))
 
 st.set_page_config(page_title="Sahaaya Aadhaar Login", page_icon="🪪", layout="centered")
 st.markdown("""
@@ -101,11 +106,12 @@ with st.sidebar:
 
 # ---------------------------------------------------------------- capture
 if S["stage"] == "capture":
-    st.markdown("**Tips:** flat surface · all four edges in frame · no glare · good light · hold steady · "
-                "keep the 12-digit number sharp and large in view.")
-    shot = st.camera_input("Present the card, then take the photo", key=f"cam{S['cam_n']}")
-    if shot is not None:
-        img = cv2.imdecode(np.frombuffer(shot.getvalue(), np.uint8), cv2.IMREAD_COLOR)
+    st.markdown("**Tips:** flat surface · align card inside the green rectangle · hold steady · "
+                "auto-captures when the card is detected (English & தமிழ் voice active).")
+    shot_b64 = _aadhaar_cam(key=f"cam{S['cam_n']}", default=None)
+    if shot_b64 and isinstance(shot_b64, str) and "," in shot_b64:
+        raw = base64.b64decode(shot_b64.split(",", 1)[1])
+        img = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
         if img is None:
             st.error("Could not read the photo. Please retake it.")
             st.stop()
@@ -115,7 +121,7 @@ if S["stage"] == "capture":
         if rep.blocking and not skip_gate:
             for m in rep.blocking:
                 st.error(m)
-            st.caption("Click 'Clear photo' above and retake.")
+            st.button("Retake photo", on_click=reset)
             st.stop()
         with st.spinner("Processing image…"):
             res = extract.extract_aadhaar(ocr.run_ocr(img))

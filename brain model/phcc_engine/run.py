@@ -1,7 +1,7 @@
 """Usage: python run.py case.json [--supabase] [--hours=48] [--window=120] [--age=NN] [--llm]
 case.json is the demo patient. --supabase ignores its patient details and reads everything live:
 images/results from the image project, vitals and interview from the patient project."""
-import json, sys
+import json, sys, uuid
 from pathlib import Path
 from engine import open_db, build_record
 from reports import REPORT_FILES, render
@@ -37,6 +37,7 @@ try:
         case = vitals.add_patient_data(case, flag("window", 120))
         print("Read", len(case.get("vitals", {})), "vitals table(s); interview:", "found" if case.get("interview") else "none")
     record = build_record(case, open_db("history.db"))
+    record["report_id"] = str(uuid.uuid4())
 except (RuntimeError, ValueError) as error:
     sys.exit(f"Could not build the reports: {error}")
 

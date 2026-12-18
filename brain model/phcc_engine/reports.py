@@ -1,5 +1,5 @@
 """Green and white report pages, one per audience, all built from the same case record."""
-import base64, mimetypes
+import base64, json, mimetypes, os
 from html import escape as e
 from pathlib import Path
 from insight import NAMES, SRC
@@ -77,6 +77,11 @@ def condition_banner(r, audience):
         reasons = ul([e(x) for x in crit.get("critical_reasons", [])])
         obs = ul([e(x) for x in crit.get("observed_summary", [])])
         if audience == "doctor":
+            supa_url = (os.environ.get("VITALS_URL") or "").strip().rstrip("/")
+            supa_key = (os.environ.get("VITALS_KEY") or "").strip()
+            supa_table = (os.environ.get("REPORTS_TABLE") or "patient_reports").strip()
+            report_id = str(r.get("report_id") or "")
+            cfg_json = json.dumps({"url": supa_url, "key": supa_key, "table": supa_table, "id": report_id})
             return (
                 "<section style='border:2px solid #b3261e;background:#fdeceb'>"
                 "<h2 style='color:#b3261e'>CRITICAL CONDITION — Doctor Verification Required</h2>"
@@ -91,9 +96,30 @@ def condition_banner(r, audience):
                 "<p><label><b>Doctor Note:</b><br>"
                 "<textarea id='docNote' rows='3' style='width:100%;padding:8px;border:1px solid #b3261e;border-radius:8px;font:inherit' "
                 "placeholder='Enter clinical verification note or correction...'></textarea></label></p>"
-                "<button type='button' onclick=\"localStorage.setItem('phcc_doc_review', JSON.stringify({ok:(document.querySelector('input[name=doc_ok]:checked')||{}).value||'', note:document.getElementById('docNote').value})); document.getElementById('docSaved').textContent='Note saved for clinical handover.';\" "
+                "<button type='button' id='saveDocBtn' onclick='saveDoctorReview()' "
                 "style='background:#b3261e;color:#fff;border:0;padding:8px 16px;border-radius:8px;font-weight:600;cursor:pointer'>Save Doctor Review</button> "
                 "<span id='docSaved' style='margin-left:8px;font-weight:600;color:#17301f'></span>"
+                "<script>"
+                f"const _SUPA_CFG={cfg_json};"
+                "async function saveDoctorReview(){"
+                "const sel=document.querySelector('input[name=doc_ok]:checked');"
+                "const val=sel?sel.value:'';"
+                "const note=(document.getElementById('docNote').value||'').trim();"
+                "const st=document.getElementById('docSaved');"
+                "if(!val && !note){st.style.color='#b3261e';st.textContent='Please select Yes/No or enter a note.';return;}"
+                "localStorage.setItem('phcc_doc_review', JSON.stringify({ok:val,note:note}));"
+                "if(!_SUPA_CFG.url || !_SUPA_CFG.key || !_SUPA_CFG.id){st.style.color='#1b7f4b';st.textContent='Saved locally (Supabase not linked).';return;}"
+                "st.style.color='#4d6b57';st.textContent='Saving to database...';"
+                "const body={doctor_confirmed:val==='yes'?true:(val==='no'?false:null),doctor_note:note};"
+                "const hdrs={'apikey':_SUPA_CFG.key,'Content-Type':'application/json','Prefer':'return=representation'};"
+                "if(_SUPA_CFG.key.startsWith('eyJ')) hdrs['Authorization']='Bearer '+_SUPA_CFG.key;"
+                "try{"
+                "const res=await fetch(_SUPA_CFG.url+'/rest/v1/'+encodeURIComponent(_SUPA_CFG.table)+'?id=eq.'+encodeURIComponent(_SUPA_CFG.id),{method:'PATCH',headers:hdrs,body:JSON.stringify(body)});"
+                "if(!res.ok){const t=await res.text();st.style.color='#b3261e';st.textContent='Database error ('+res.status+'): '+t.slice(0,120);return;}"
+                "st.style.color='#1b7f4b';st.textContent='Saved to Supabase database!';"
+                "}catch(err){st.style.color='#b3261e';st.textContent='Network error: '+err.message;}"
+                "}"
+                "</script>"
                 "</section>"
             )
         return (

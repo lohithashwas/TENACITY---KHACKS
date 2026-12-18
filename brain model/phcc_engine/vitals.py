@@ -144,6 +144,7 @@ def save_report_to_supabase(record, report_htmls):
 
     iv = record.get("interview") or {}
     payload = {
+        **({"id": record["report_id"]} if record.get("report_id") else {}),
         "patient_id": str(record.get("patient_id") or "unknown"),
         "interview_id": iv.get("interview_id"),
         "exam_date": record.get("exam_date"),
