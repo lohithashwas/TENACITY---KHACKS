@@ -83,16 +83,16 @@ def test_upload_medical_image_auth_storage_and_job_insert(tmp_path, monkeypatch)
 
     with patch("supabase.create_client", return_value=fake_client):
         res = supabase_upload.upload_medical_image(
-            img, "tongue", cfg=Config(), session_id="sess99", patient_id="234567890123"
+            img, "tongue", cfg=Config(capture_dir=tmp_path / "results"), session_id="sess99", patient_id="234567890123"
         )
 
     assert res["status"] == "uploaded"
     assert res["user_uuid"] == "owner-uuid-1234"
-    assert res["person_id"] == "234567890123"
+    assert res["person_id"] == "XXXX XXXX 0123"
     assert res["storage_path"].startswith("owner-uuid-1234/sess99_tongue_")
     assert res["input_label"] == "tongue"
     inserted_row = fake_table.insert.call_args[0][0]
-    assert inserted_row["person_id"] == "234567890123"
+    assert inserted_row["person_id"] == "XXXX XXXX 0123"
     assert res["job_status"] == "pending"
     assert res["job_id"] == "job-uuid-1"
 

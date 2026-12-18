@@ -75,19 +75,22 @@ def _create_authenticated_client(env: dict):
 
 
 def _resolve_person_id(patient_id: str | None, cfg: Config = CONFIG) -> str | None:
-    pid = (patient_id or "").strip()
-    if pid:
-        return pid
     login_file = cfg.capture_dir.parent / "aadhaar_login.json"
     if login_file.is_file():
         try:
             data = json.loads(login_file.read_text(encoding="utf-8"))
+            masked = str(data.get("masked_aadhaar") or "").strip()
+            if masked:
+                return masked
             pid = str(data.get("patient_id") or "").strip()
             if pid:
-                return pid
+                return f"XXXX XXXX {pid[-4:]}" if pid.isdigit() and len(pid) == 12 else pid
         except Exception:
             pass
-    return None
+    pid = (patient_id or "").strip()
+    if pid.isdigit() and len(pid) == 12:
+        return f"XXXX XXXX {pid[-4:]}"
+    return pid or None
 
 
 def _insert_prediction_job(client, table: str, user_id: str, storage_path: str,
