@@ -71,9 +71,9 @@ goto make_reports
 echo Supabase login not filled in. Using the made-up demo patient instead.
 :make_reports
 %PY% run.py case.json %SRC% %AI% || goto failed
-start "" "output\latest\ai_insight_report.html"
-start "" "output\latest\ai_summary_for_the_worker.html"
-start "" "output\latest\patient_summary_report.html"
+start "" "output\latest\doctors_diagnosis_report.html"
+start "" "output\latest\ai_insights_report.html"
+start "" "output\latest\patient_interaction_summary_report.html"
 echo.
 echo Done. Reports are in the output\latest folder.
 pause

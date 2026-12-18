@@ -1,7 +1,7 @@
 """Reads vitals and the patient interview from the patient Supabase project. Read only; no admin key."""
 import json, os, urllib.error, urllib.parse, urllib.request
 from datetime import datetime, timezone
-from supa import parse_ts
+from supa import parse_ts, same_person
 
 TABLES = {"temperature": ("Temperature", "created_at"), "band": ("band_data", "created_at"),
           "bp": ("bp", "created_at"), "glucose": ("glucose", "datetime")}
@@ -47,11 +47,21 @@ def pick(rows, tcol, anchor, window):
     return {"row": row, "time": when.isoformat(), "matched": matched,
             "gap_min": round(abs((when - anchor).total_seconds()) / 60)}
 
-def interview():
-    latest = rest("/rest/v1/conversation_messages?select=*&order=created_at.desc&limit=1")
-    if not latest:
-        return None
-    iid = latest[0]["interview_id"]
+def interview(patient_id=None):
+    target_pid = str(patient_id or "").strip()
+    if target_pid.upper() == "UNKNOWN":
+        target_pid = ""
+    if target_pid:
+        recent = rest("/rest/v1/conversation_messages?select=*&order=created_at.desc&limit=100")
+        match = next((r for r in recent if same_person(r.get("patient_id"), target_pid)), None)
+        if not match:
+            return None
+        iid = match["interview_id"]
+    else:
+        latest = rest("/rest/v1/conversation_messages?select=*&order=created_at.desc&limit=1")
+        if not latest:
+            return None
+        iid = latest[0]["interview_id"]
     turns = rest("/rest/v1/conversation_messages?select=*&order=turn_index.asc&interview_id=eq."
                  + urllib.parse.quote(iid, safe=""))
     cats, exams = [], []
@@ -64,15 +74,31 @@ def interview():
             "turns": [{"n": t["turn_index"], "question": t.get("question_en"), "reply": t.get("patient_reply"),
                        "choice": t.get("choice_id")} for t in turns]}
 
+def _filter_rows_for_patient(rows, target_pid):
+    if not target_pid or not rows:
+        return rows, False
+    has_pid_col = any((r.get("person_id") or r.get("patient_id")) for r in rows if isinstance(r, dict))
+    if not has_pid_col:
+        return rows, False
+    filtered = [r for r in rows if same_person(r.get("person_id") or r.get("patient_id"), target_pid)]
+    return filtered, True
+
 def add_patient_data(case, window=120):
     notes = list(case.get("notes", []))
     if not (os.environ.get("VITALS_URL") and os.environ.get("VITALS_KEY")):
         return {**case, "notes": notes + ["Patient database not configured (VITALS_URL and VITALS_KEY missing)"]}
+    raw_pid = str(case.get("patient_id") or "").strip()
+    if raw_pid.upper() == "UNKNOWN":
+        raw_pid = ""
+    explicit_pid = bool(case.get("_explicit_patient_id")) or (raw_pid != "" and "_explicit_patient_id" not in case)
+    target_pid = raw_pid if explicit_pid else ""
     try:
-        talk = interview()
+        talk = interview(target_pid or None)
     except RuntimeError as err:
         talk = None
         notes.append(f"interview: could not read ({explain(err)})")
+    if not target_pid and talk and talk.get("patient_id"):
+        target_pid = str(talk["patient_id"]).strip()
     if talk:
         anchor = parse_ts(talk["time"])
     elif case.get("anchor"):
@@ -84,21 +110,26 @@ def add_patient_data(case, window=120):
         table = os.environ.get("VITALS_BP_TABLE", table) if name == "bp" else table
         try:
             rows, used = fetch_rows(table, tcol)
+            rows, did_filter = _filter_rows_for_patient(rows, target_pid)
             chosen = pick(rows, used, anchor, window)
         except (RuntimeError, KeyError, ValueError) as err:
             notes.append(f"{name}: could not read table {table} ({explain(err)})")
             continue
         if chosen:
             found[name] = chosen
+        elif did_filter:
+            notes.append(f"{name}: no readings in {table} for patient {target_pid}")
         else:
             notes.append(f"{name}: table {table} is empty")
     out = {**case, "vitals": found, "interview": talk, "anchor_time": anchor.isoformat(), "notes": notes}
     if talk:
-        if talk.get("patient_id"):
+        if not target_pid and talk.get("patient_id"):
             out["patient_id"] = talk["patient_id"]
         out["consultation"] = {"symptoms": talk["categories"],
                                "factors": {"allergy": True} if "allergy" in talk["categories"] else {}}
-    if not out.get("patient_id"):
+    if target_pid:
+        out["patient_id"] = target_pid
+    elif not out.get("patient_id"):
         out["patient_id"] = "UNKNOWN"
     return out
 

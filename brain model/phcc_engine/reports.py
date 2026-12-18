@@ -18,14 +18,14 @@ img{max-width:320px;width:100%;border-radius:10px;border:1px solid var(--line)}s
 @media print{header{background:#fff;color:#000;border-bottom:3px solid var(--g)}}"""
 PCHIP = {"normal": "Usual range", "attention": "Clinician will review", "alert": "Clinician will review", "check device": "Will be measured again"}
 REPORT_TITLES = {
-    "patient": "Patient Summary Report",
-    "doctor": "AI Insight Report",
-    "healthcare worker": "AI Summary for the Worker",
+    "patient": "Patient Interaction Summary Report",
+    "doctor": "Doctor's Diagnosis Report",
+    "healthcare worker": "AI Insights Report",
 }
 REPORT_FILES = {
-    "patient": "patient_summary_report.html",
-    "doctor": "ai_insight_report.html",
-    "healthcare worker": "ai_summary_for_the_worker.html",
+    "patient": "patient_interaction_summary_report.html",
+    "doctor": "doctors_diagnosis_report.html",
+    "healthcare worker": "ai_insights_report.html",
 }
 
 def ul(items):
@@ -159,7 +159,28 @@ def render(r, audience, summary=None):
         body += why(f["explanation"], audience)
     out.append(card("Examinations", body))
     if not plain:
-        out.append(card("Previous records", ul([e(f"{h['recorded_on'] or 'undated'} {h['category']}: {h['name']} {h['value'] or ''} [{h['status'] or 'status unknown'}]") for h in r["history"]])))
+        hist = r.get("history") or []
+        if hist:
+            latest = hist[0]
+            hist_html = (
+                "<p><b>Latest / Most Recent History (Priority):</b> "
+                + e(f"{latest['recorded_on'] or 'undated'} · {latest['category']}: {latest['name']} {latest['value'] or ''} [{latest['status'] or 'status unknown'}]")
+                + "</p>"
+            )
+            past = hist[1:]
+            if past:
+                gist = "; ".join(
+                    f"{h['name']} ({h['recorded_on'] or 'undated'})" for h in past[:5]
+                ) + (f"; +{len(past) - 5} more" if len(past) > 5 else "")
+                hist_html += (
+                    f"<p class='muted'><b>Past History Gist ({len(past)} earlier):</b> {e(gist)}</p>"
+                    "<details><summary>View all past records</summary>"
+                    + ul([e(f"{h['recorded_on'] or 'undated'} {h['category']}: {h['name']} {h['value'] or ''} [{h['status'] or 'status unknown'}]") for h in past])
+                    + "</details>"
+                )
+        else:
+            hist_html = "<p>None recorded.</p>"
+        out.append(card("Patient History", hist_html))
         out.append(card("Missing information", ul([e(m) for m in r["missing"]])))
     out.append(card("Next step", "<p>Review these results with a qualified clinician.</p>") + "</main></html>")
     return "\n".join(out)

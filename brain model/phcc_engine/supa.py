@@ -97,15 +97,64 @@ def extension(path, data):
         return suffix
     return ".png" if data[:4] == b"\x89PNG" else ".webp" if data[8:12] == b"WEBP" else ".jpg"
 
+def _norm_pid(val) -> str:
+    return "".join(str(val or "").split()).upper()
+
+
+def _aadhaar_last4(val) -> str:
+    s = _norm_pid(val)
+    if len(s) == 12 and s.isdigit():
+        return s[-4:]
+    if s.startswith("XXXXXXXX") and len(s) == 12 and s[-4:].isdigit():
+        return s[-4:]
+    return ""
+
+
+def same_person(a, b) -> bool:
+    na, nb = _norm_pid(a), _norm_pid(b)
+    if not na or not nb or na == "UNKNOWN" or nb == "UNKNOWN":
+        return False
+    if na == nb:
+        return True
+    la, lb = _aadhaar_last4(na), _aadhaar_last4(nb)
+    return bool(la and lb and la == lb)
+
+
+def _job_person_id(job) -> str:
+    meta = job.get("metadata") if isinstance(job.get("metadata"), dict) else {}
+    return str(job.get("person_id") or meta.get("person_id") or meta.get("patient_id") or "").strip()
+
+
 def fetch_case(base, hours=48, client=None, cache="images", now=None):
-    """Replace base['results'] with the newest completed job per model within the window."""
+    """Replace base['results'] with the newest completed job per model within the window, filtered to one person."""
     if client is None:
         load_env()
         client = Client()
         client.login()
     now = now or datetime.now(timezone.utc)
+    target_pid = str(base.get("patient_id") or "").strip()
+    if target_pid.upper() == "UNKNOWN":
+        target_pid = ""
+    explicit_pid = bool(target_pid)
+
+    jobs = list(client.jobs())
+    if not target_pid:
+        for job in jobs:
+            name = ALIASES.get(str(job.get("input_label") or "").lower(), str(job.get("input_label") or "").lower())
+            if name in MODELS and job.get("status") == "completed" and now - parse_ts(job["created_at"]) <= timedelta(hours=hours):
+                pid = _job_person_id(job)
+                if pid:
+                    target_pid = pid
+                break
+
     newest, notes = {}, []
-    for job in client.jobs():  # newest first
+    for job in jobs:  # newest first
+        if target_pid:
+            jpid = _job_person_id(job)
+            if explicit_pid and (not jpid or not same_person(jpid, target_pid)):
+                continue
+            if not explicit_pid and jpid and not same_person(jpid, target_pid):
+                continue
         name = str(job.get("input_label") or "").lower()
         name = ALIASES.get(name, name)
         if name not in MODELS:
@@ -114,7 +163,13 @@ def fetch_case(base, hours=48, client=None, cache="images", now=None):
             continue
         if job.get("status") == "completed" and name not in newest:
             newest[name] = job
-    for job in client.jobs():
+    for job in jobs:
+        if target_pid:
+            jpid = _job_person_id(job)
+            if explicit_pid and (not jpid or not same_person(jpid, target_pid)):
+                continue
+            if not explicit_pid and jpid and not same_person(jpid, target_pid):
+                continue
         name = ALIASES.get(str(job.get("input_label")).lower(), str(job.get("input_label")).lower())
         if name in MODELS and name not in newest and job.get("status") in ("pending", "failed", "error") \
                 and now - parse_ts(job["created_at"]) <= timedelta(hours=hours):
@@ -140,9 +195,9 @@ def fetch_case(base, hours=48, client=None, cache="images", now=None):
                 notes.append(f"{name}: image download failed ({err})")
         results[name] = entry
     meta = next((j.get("metadata") or {} for j in newest.values() if isinstance(j.get("metadata"), dict)), {})
-    case = {**base, "results": results, "notes": notes}
+    case = {**base, "results": results, "notes": notes, "_explicit_patient_id": explicit_pid}
     if newest:
         case["anchor"] = max(parse_ts(j["created_at"]) for j in newest.values()).isoformat()
         case["exam_date"] = max(parse_ts(j["created_at"]) for j in newest.values()).date().isoformat()
-    case["patient_id"] = meta.get("patient_id") or base.get("patient_id") or "UNKNOWN"
+    case["patient_id"] = (target_pid if explicit_pid else None) or meta.get("patient_id") or base.get("patient_id") or "UNKNOWN"
     return case

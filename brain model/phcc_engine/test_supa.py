@@ -92,7 +92,7 @@ class T(unittest.TestCase):
         c = supa.Client(); c.login(); return c
     def fetch(self):
         with tempfile.TemporaryDirectory() as d:
-            case = supa.fetch_case({"patient_id": "P001", "age": 58}, 48, self.client(), d, datetime(2026, 12, 18, 2, tzinfo=timezone.utc))
+            case = supa.fetch_case({"patient_id": None, "age": 58}, 48, self.client(), d, datetime(2026, 12, 18, 2, tzinfo=timezone.utc))
             record = build_record(case, open_db())
             return case, record, render(record, "doctor")
 
@@ -165,9 +165,9 @@ class T(unittest.TestCase):
 
     def test_report_renaming_non_critical_critical_and_supabase_store(self):
         _, record, pages = self.live()
-        self.assertIn("AI Insight Report", pages["doctor"])
-        self.assertIn("AI Summary for the Worker", pages["healthcare worker"])
-        self.assertIn("Patient Summary Report", pages["patient"])
+        self.assertIn("Doctor&#x27;s Diagnosis Report", pages["doctor"])
+        self.assertIn("AI Insights Report", pages["healthcare worker"])
+        self.assertIn("Patient Interaction Summary Report", pages["patient"])
         self.assertEqual(record["condition_level"], "non_critical")
         self.assertIn("NON-CRITICAL", pages["patient"])
         self.assertIn("Trusted source:", pages["patient"])
@@ -184,16 +184,33 @@ class T(unittest.TestCase):
             "results": {"burn_injury": {"scores": {"2nd degree burn": 88, "normal": 5}}},
             "vitals": {"bp": {"row": {"sys": 190, "dia": 122, "hr": 115}, "time": None, "gap_min": None, "matched": None}},
         }
-        crit_rec = build_record(crit_case, open_db())
+        db = open_db()
+        db.execute("INSERT INTO records VALUES('P-CRIT','diagnosis','Hypertension','Stage 2','2026-12-01','confirmed','clinic')")
+        db.execute("INSERT INTO records VALUES('P-CRIT','diagnosis','Asthma','Mild','2024-06-15','confirmed','clinic')")
+        db.execute("INSERT INTO records VALUES('OTHER-USER','diagnosis','Ignore Me','X','2026-12-15','confirmed','clinic')")
+        crit_rec = build_record(crit_case, db)
         self.assertEqual(crit_rec["condition_level"], "critical")
         doc_html = render(crit_rec, "doctor")
         self.assertIn("CRITICAL CONDITION", doc_html)
         self.assertIn("Is this AI conclusion correct", doc_html)
         self.assertIn("Doctor Note:", doc_html)
+        self.assertIn("Latest / Most Recent History (Priority):", doc_html)
+        self.assertIn("Past History Gist (1 earlier):", doc_html)
+        self.assertNotIn("Ignore Me", doc_html)
 
         saved_crit = vitals.save_report_to_supabase(crit_rec, {"doctor": doc_html, "patient": "", "healthcare worker": ""})
         self.assertEqual(saved_crit["status"], "saved")
         self.assertEqual(Fake.saved_reports[1]["condition_level"], "critical")
+
+    def test_person_id_matching_and_isolation(self):
+        self.assertTrue(supa.same_person("XXXX XXXX 0588", "563904440588"))
+        self.assertFalse(supa.same_person("XXXX XXXX 0588", "563904440999"))
+        with tempfile.TemporaryDirectory() as d:
+            case = supa.fetch_case({"patient_id": "XXXX XXXX 9999"}, 48, self.client(), d, datetime(2026, 12, 18, 2, tzinfo=timezone.utc))
+            self.assertEqual(case["results"], {})
+            out = vitals.add_patient_data(case, 120)
+            self.assertIsNone(out["interview"])
+            self.assertEqual(out["patient_id"], "XXXX XXXX 9999")
 
 if __name__ == "__main__":
     unittest.main()

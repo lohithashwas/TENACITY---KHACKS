@@ -12,12 +12,26 @@ flags = [a for a in sys.argv[1:] if a.startswith("--")]
 def flag(name, default):
     return next((int(f.split("=")[1]) for f in flags if f.startswith(f"--{name}=")), default)
 
+def sflag(name, default=None):
+    return next((f.split("=", 1)[1] for f in flags if f.startswith(f"--{name}=")), default)
+
+def _aadhaar_login_id():
+    login_json = Path(__file__).resolve().parents[2] / "feedback" / "phcc_guidance_v7_ecg" / "phcc_guidance" / "data" / "aadhaar_login.json"
+    if login_json.is_file():
+        try:
+            d = json.loads(login_json.read_text(encoding="utf-8"))
+            return str(d.get("masked_aadhaar") or d.get("patient_id") or "").strip() or None
+        except Exception:
+            pass
+    return None
+
 case = json.loads(Path(args[0]).read_text(encoding="utf-8"))
 try:
     if "--supabase" in flags:
         import supa, vitals
         supa.load_env()
-        base = {"patient_id": None, **({"age": flag("age", 0)} if flag("age", 0) else {})}
+        pid = sflag("patient") or _aadhaar_login_id()
+        base = {"patient_id": pid, **({"age": flag("age", 0)} if flag("age", 0) else {})}
         case = supa.fetch_case(base, flag("hours", 48))
         print("Read", len(case["results"]), "model result(s) from the image database")
         case = vitals.add_patient_data(case, flag("window", 120))
