@@ -1,5 +1,6 @@
 """Local web server. Binds to 127.0.0.1 only, nothing leaves the machine."""
 import asyncio
+import json
 import pathlib
 import time
 from contextlib import asynccontextmanager
@@ -18,11 +19,25 @@ from .results import list_results, load_result
 from .voice import VoiceBridge
 
 STATIC = pathlib.Path(__file__).parent / "static"
+AADHAAR_LOGIN_PATH = CONFIG.capture_dir.parent / "aadhaar_login.json"
 CONFIG.capture_dir.mkdir(parents=True, exist_ok=True)
 CONFIG.interview_dir.mkdir(parents=True, exist_ok=True)
 pipeline = Pipeline()
 voice_bridge = VoiceBridge()
 interviews: dict[str, interview.InterviewSession] = {}
+
+
+def _logged_in_patient() -> dict:
+    if not AADHAAR_LOGIN_PATH.is_file():
+        return {"patient_id": "", "masked_aadhaar": ""}
+    try:
+        data = json.loads(AADHAAR_LOGIN_PATH.read_text(encoding="utf-8"))
+        return {
+            "patient_id": str(data.get("patient_id") or "").strip(),
+            "masked_aadhaar": str(data.get("masked_aadhaar") or "").strip(),
+        }
+    except Exception:
+        return {"patient_id": "", "masked_aadhaar": ""}
 
 
 class InterviewStartReq(BaseModel):
@@ -87,13 +102,19 @@ def staff_page():
     return FileResponse(STATIC / "staff.html")
 
 
+@app.get("/api/login")
+def get_login():
+    return _logged_in_patient()
+
+
 @app.post("/api/start/{exam_id}")
 def start(exam_id: str, consent: int = 0, patient_id: str = "", mode: str = "", reason: str = "", interview_id: str = ""):
     if exam_id not in EXAMS:
         raise HTTPException(404, "Unknown examination")
     if CONFIG.require_consent and not consent:
         raise HTTPException(400, "Consent is required before the camera is used.")
-    pipeline.start_exam(exam_id, bool(consent), patient_id, mode=mode or None,
+    pid = (patient_id or "").strip() or _logged_in_patient()["patient_id"]
+    pipeline.start_exam(exam_id, bool(consent), pid, mode=mode or None,
                         reason=reason or None, interview_id=interview_id or None)
     return {"ok": True}
 
@@ -141,7 +162,8 @@ async def voice_tts_audio(wav_name: str):
 
 @app.post("/api/interview/start")
 def interview_start(req: InterviewStartReq):
-    sess = interview.InterviewSession(CONFIG, language=req.language, patient_id=req.patient_id)
+    pid = (req.patient_id or "").strip() or _logged_in_patient()["patient_id"]
+    sess = interview.InterviewSession(CONFIG, language=req.language, patient_id=pid)
     sess.save()
     interviews[sess.interview_id] = sess
     return sess.snapshot()

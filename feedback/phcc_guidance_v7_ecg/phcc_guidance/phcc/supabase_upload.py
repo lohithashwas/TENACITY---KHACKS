@@ -180,6 +180,15 @@ def select_upload_candidates(result_doc: dict, session_dir: pathlib.Path) -> lis
                 "path": session_dir / img["file"],
             })
 
+    if "pain_area" in by_label:
+        img = by_label["pain_area"]
+        candidates.append({
+            "source_label": "pain_area",
+            "input_label": "wound",
+            "file": img["file"],
+            "path": session_dir / img["file"],
+        })
+
     # For eyes, send ONLY one image: prefer left_eye or right_eye, else any available eye image.
     chosen_eye = None
     for lbl in EYE_LABELS_PRIORITY:

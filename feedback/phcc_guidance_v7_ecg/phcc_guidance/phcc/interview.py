@@ -52,7 +52,7 @@ OPENING_QUESTION = {
         {"id": "c_wound", "label": b("Wound or Injury", "காயம் / வெட்டு"), "category": "wound", "exams": ["wound"]},
         {"id": "c_burn", "label": b("Burn", "தீக்காயம்"), "category": "burn", "exams": ["burn"]},
         {"id": "c_allergy", "label": b("Allergy or Skin Rash", "அலர்ஜி / தோல் தடிப்பு"), "category": "allergy", "exams": ["allergy"]},
-        {"id": "c_limb", "label": b("Hand, Leg or Joint Pain", "கை, கால் அல்லது மூட்டு வலி"), "category": "limb_pain", "exams": ["wound"]},
+        {"id": "c_limb", "label": b("Knee, Leg, Hand or Joint Pain", "முழங்கால், கால், கை அல்லது மூட்டு வலி"), "category": "limb_pain", "exams": ["pain_area"]},
         {"id": "c_other", "label": b("Something Else", "வேறு பிரச்சனை"), "category": "general", "exams": ["breathing", "oral", "eye", "ecg"]},
     ],
 }
@@ -402,14 +402,14 @@ SYMPTOM_MODULES = [
     },
     {
         "id": "limb_pain",
-        "title": b("Hand, Leg or Joint Pain", "கை, கால் அல்லது மூட்டு வலி"),
+        "title": b("Knee, Leg, Hand or Joint Pain", "முழங்கால், கால், கை அல்லது மூட்டு வலி"),
         "triage_id": "limb_pain_care",
-        "exams": ["wound"],
+        "exams": ["pain_area"],
         "keywords": (
             "hand pain", "arm pain", "wrist pain", "finger pain", "shoulder pain", "elbow pain",
             "leg pain", "knee pain", "ankle pain", "foot pain", "joint pain", "back pain", "neck pain",
-            "muscle pain", "body pain", "sprain", "swollen hand", "swollen leg",
-            "கை வலி", "கால் வலி", "மூட்டு வலி", "முதுகு வலி", "கழுத்து வலி", "உடல் வலி",
+            "muscle pain", "body pain", "sprain", "swollen hand", "swollen leg", "knee", "swollen knee",
+            "கை வலி", "கால் வலி", "முழங்கால் வலி", "மூட்டு வலி", "முதுகு வலி", "கழுத்து வலி", "உடல் வலி",
             "kai vali", "kaal vali", "muttu vali", "mudhugu vali", "udal vali",
         ),
         "questions": [
@@ -417,20 +417,31 @@ SYMPTOM_MODULES = [
                 "id": "limb_side",
                 "text": b("Which side is the pain on: left side, right side, or both sides?", "வலி எந்தப் பக்கத்தில் உள்ளது: இடது பக்கம், வலது பக்கம், அல்லது இரண்டு பக்கமுமா?"),
                 "choices": [
-                    {"id": "ls_left", "label": b("Left side", "இடது பக்கம்")},
-                    {"id": "ls_right", "label": b("Right side", "வலது பக்கம்")},
-                    {"id": "ls_both", "label": b("Both sides", "இரண்டு பக்கமும்")},
+                    {"id": "ls_left", "label": b("Left side", "இடது பக்கம்"), "exams": ["pain_area"]},
+                    {"id": "ls_right", "label": b("Right side", "வலது பக்கம்"), "exams": ["pain_area"]},
+                    {"id": "ls_both", "label": b("Both sides", "இரண்டு பக்கமும்"), "exams": ["pain_area"]},
                     _none_choice("Center / Back or neck", "நடுப் பகுதி / முதுகு அல்லது கழுத்து"),
                 ],
             },
             {
                 "id": "limb_cause",
-                "text": b("Is there a visible injury, burn, or skin swelling, or is it an internal ache?", "அங்கே காயம், தீக்காயம், அல்லது தோல் வீக்கம் தெரிகிறதா, அல்லது உள்ளே வலியா?"),
+                "text": b("What do you think caused this pain?", "இந்த வலிக்கு என்ன காரணம் என்று நினைக்கிறீர்கள்?"),
                 "choices": [
-                    {"id": "lc_wound", "label": b("Visible injury or swelling", "காயம் அல்லது வீக்கம் உள்ளது"), "exams": ["wound"]},
-                    {"id": "lc_burn", "label": b("Burn or blister", "தீக்காயம் அல்லது கொப்புளம்"), "exams": ["burn"]},
-                    {"id": "lc_allergy", "label": b("Rash or allergic swelling", "தடிப்பு அல்லது அலர்ஜி வீக்கம்"), "exams": ["allergy"]},
-                    _none_choice("Internal ache only (General check)", "உள்ளே வலி மட்டும் (பொதுப் பரிசோதனை)"),
+                    {"id": "lc_fall", "label": b("Fall, twist or sprain", "விழுந்தது, சுளுக்கு அல்லது அடிபட்டது"), "exams": ["pain_area"]},
+                    {"id": "lc_strain", "label": b("Heavy work, walking or lifting", "அதிக வேலை, நடை அல்லது பாரம் தூக்கியது"), "exams": ["pain_area"]},
+                    {"id": "lc_sudden", "label": b("Started suddenly without injury", "காயம் இல்லாமல் திடீரெனத் தொடங்கியது"), "exams": ["pain_area"]},
+                    _none_choice("Not sure / Other cause", "தெரியவில்லை / வேறு காரணம்"),
+                ],
+            },
+            {
+                "id": "limb_visible",
+                "text": b("Is there swelling, redness, a wound, or difficulty moving it?", "அங்கே வீக்கம், சிவப்பு, காயம் அல்லது அசைக்கச் சிரமம் உள்ளதா?"),
+                "choices": [
+                    {"id": "lv_swell", "label": b("Swelling or hard to move", "வீக்கம் அல்லது அசைக்கச் சிரமம்"), "exams": ["pain_area"]},
+                    {"id": "lv_wound", "label": b("Cut, bruise or open wound", "வெட்டு அல்லது காயம் உள்ளது"), "exams": ["wound"]},
+                    {"id": "lv_burn", "label": b("Burn or blister", "தீக்காயம் அல்லது கொப்புளம்"), "exams": ["burn"]},
+                    {"id": "lv_allergy", "label": b("Rash or allergic swelling", "தடிப்பு அல்லது அலர்ஜி வீக்கம்"), "exams": ["allergy"]},
+                    _none_choice("None / Pain only", "இல்லை / வலி மட்டும்"),
                 ],
             },
         ],
@@ -533,6 +544,14 @@ def _match_choice(text: str, choices: list[dict], choice_id: str | None = None) 
         for ch in choices:
             if ch.get("is_none"):
                 return ch
+    # If choices carry symptom categories (opening question), match symptom keywords first
+    # so "knee pain" routes to limb_pain rather than matching "pain" in chest_heart.
+    if any(ch.get("category") for ch in choices):
+        sym_mods, _ = detect_symptoms(norm)
+        if sym_mods:
+            for ch in choices:
+                if ch.get("category") == sym_mods[0]:
+                    return ch
     num_words = {
         "1": 0, "one": 0, "first": 0, "option 1": 0, "option one": 0, "ஒன்று": 0,
         "2": 1, "two": 1, "second": 1, "option 2": 1, "option two": 1, "இரண்டு": 1,

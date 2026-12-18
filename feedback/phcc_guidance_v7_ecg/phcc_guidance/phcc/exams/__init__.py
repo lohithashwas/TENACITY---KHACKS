@@ -3,7 +3,7 @@ from .breathing import breathing_steps
 from .ecg import ecg_steps
 from .eye import eye_steps
 from .oral import mouth_steps, oral_steps, tongue_steps
-from .skin import allergy_steps, burn_steps, wound_steps
+from .skin import allergy_steps, burn_steps, pain_area_steps, wound_steps
 
 # Registry of available examinations. Later waves add their own entries here.
 # Each builder takes an ExamContext and returns a list of Steps.
@@ -52,6 +52,11 @@ EXAMS = {
         "title": "Allergy / Skin Rash photo",
         "blurb": "Show the allergy, rash, or itchy skin area to the camera.",
         "build": allergy_steps,
+    },
+    "pain_area": {
+        "title": "Pain Area photo (Knee / Leg / Hand)",
+        "blurb": "Show the painful knee, leg, hand, or joint area to the camera.",
+        "build": pain_area_steps,
     },
     "camera_check": {
         "title": "Camera check",
@@ -127,16 +132,16 @@ TRIAGE_OPTIONS = [
     },
     {
         "id": "limb_pain_care",
-        "title": "Hand / Leg / Joint Pain",
-        "blurb": "Pain, sprain, or swelling in hand, arm, leg, or joint.",
-        "icon": "wound",
-        "exams": ["wound"],
+        "title": "Knee / Leg / Hand / Joint Pain",
+        "blurb": "Pain, sprain, or swelling in knee, leg, hand, arm, or joint.",
+        "icon": "pain_area",
+        "exams": ["pain_area"],
     },
     {
         "id": "all",
         "title": "General Checkup (All Exams)",
         "blurb": "View every available station examination.",
         "icon": "checklist",
-        "exams": ["ecg", "breathing", "eye", "oral", "mouth", "tongue", "wound", "burn", "allergy", "camera_check"],
+        "exams": ["ecg", "breathing", "eye", "oral", "mouth", "tongue", "wound", "burn", "allergy", "pain_area", "camera_check"],
     },
 ]

@@ -198,3 +198,14 @@ def burn_steps(ctx):
 
 def allergy_steps(ctx):
     return _make_area_steps(ctx, "allergy", "Show allergy or rash", "allergy or rash area", "skin", "Allergy here")
+
+
+def pain_area_steps(ctx):
+    return _make_area_steps(
+        ctx,
+        "pain_area",
+        "Show painful area",
+        "painful area (knee, leg, hand, or joint)",
+        "pain_area",
+        "Pain area here",
+    )

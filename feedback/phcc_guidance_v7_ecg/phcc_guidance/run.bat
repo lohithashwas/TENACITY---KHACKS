@@ -8,5 +8,6 @@ if not exist .venv (
 ) else (
   call .venv\Scripts\activate.bat
 )
+python scripts\aadhaar_gate.py
 start "" http://127.0.0.1:8005
 python -m phcc.server

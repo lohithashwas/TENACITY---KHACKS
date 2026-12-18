@@ -56,9 +56,27 @@ def test_limb_pain_asks_side_and_routes_to_exam(tmp_path):
     snap = sess.submit_answer("Left side", source="choice", choice_id="ls_left")
     assert snap["current_question"]["id"] == "limb_cause"
 
-    snap = sess.submit_answer("Burn or blister", source="choice", choice_id="lc_burn")
+    snap = sess.submit_answer("Fall, twist or sprain", source="choice", choice_id="lc_fall")
+    assert snap["current_question"]["id"] == "limb_visible"
+
+    snap = sess.submit_answer("Burn or blister", source="choice", choice_id="lv_burn")
     assert snap["status"] == "ready"
     assert snap["recommended_exams"] == ["burn"]
+
+
+def test_knee_pain_routes_to_pain_area(tmp_path):
+    cfg = Config(capture_dir=tmp_path / "results", interview_dir=tmp_path / "interviews")
+    sess = interview.InterviewSession(cfg, language="en")
+    snap = sess.submit_answer("I have knee pain", source="speech")
+    assert snap["current_question"]["id"] == "limb_side"
+    snap = sess.submit_answer("Right side", source="choice", choice_id="ls_right")
+    assert snap["current_question"]["id"] == "limb_cause"
+    snap = sess.submit_answer("Fall, twist or sprain", source="choice", choice_id="lc_fall")
+    assert snap["current_question"]["id"] == "limb_visible"
+    snap = sess.submit_answer("None / Pain only", source="choice", choice_id="none")
+    assert snap["status"] == "ready"
+    assert snap["triage_reason"] == "limb_pain_care"
+    assert snap["recommended_exams"] == ["pain_area"]
 
 
 def test_symptom_modules_have_2_to_3_relevant_questions_with_none_option():

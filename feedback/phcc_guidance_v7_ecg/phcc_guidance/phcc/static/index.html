@@ -7,7 +7,7 @@
 <style>
   :root {
     --ink: #102a33; --paper: #edf3f2; --panel: #ffffff; --line: #c9d8d3; --muted: #506770;
-    --accent: #0f5c73; --accent-soft: #e7f3f6;
+    --accent: #178252; --accent-soft: #e8f6ef;
     --ok: #178252; --ok-soft: #e8f6ef;
     --bad: #c2410c; --bad-soft: #fff2eb;
     --emerg: #b91c1c; --emerg-soft: #fef2f2;
@@ -281,6 +281,7 @@
     <h1>Sahaaya Patient Guidance</h1>
     <span class="conn" id="connPill"><span class="dot"></span><span id="connText">Connecting</span></span>
     <span class="conn" id="sttPill"><span class="dot"></span><span id="sttText">Speech: Loading</span></span>
+    <span class="conn on hidden" id="loginPill"><span class="dot"></span><span id="loginText"></span></span>
   </div>
   <div class="tools">
     <button type="button" id="allExamsTopBtn">All exams</button>
@@ -470,7 +471,6 @@
         <button type="button" id="consentLimbsBtn">Limbs</button>
       </div>
     </div>
-    <p style="margin-bottom:6px;margin-top:14px"><label for="patientId" style="font-size:1rem">Patient ID (optional)</label><br><input id="patientId" type="text" maxlength="64" autocomplete="off" style="font:inherit;padding:10px;border:2px solid var(--line);border-radius:8px;width:100%;margin-top:4px"></p>
     <div class="actions">
       <button class="primary" id="consentYes">I agree and start</button>
       <button id="consentNo">Cancel</button>
@@ -530,7 +530,8 @@ const ICONS = {
   shoulders: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="18" r="8"/><path d="M10 56c0-12 9-20 22-20s22 8 22 20"/></svg>',
   wound: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="22" width="40" height="20" rx="10" transform="rotate(-25 32 32)"/><circle cx="29" cy="30" r="1.5" fill="currentColor"/><circle cx="35" cy="34" r="1.5" fill="currentColor"/><circle cx="35" cy="28" r="1.5" fill="currentColor"/><circle cx="29" cy="36" r="1.5" fill="currentColor"/></svg>',
   burn: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M32 10c6 10 16 16 16 28a16 16 0 11-32 0c0-8 5-14 9-19 1 5 4 8 7 8 0-6 0-11 0-17z"/></svg>',
-  allergy: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="20"/><circle cx="24" cy="27" r="2.5" fill="currentColor"/><circle cx="38" cy="25" r="2" fill="currentColor"/><circle cx="36" cy="38" r="3" fill="currentColor"/><circle cx="25" cy="40" r="2" fill="currentColor"/></svg>'
+  allergy: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="20"/><circle cx="24" cy="27" r="2.5" fill="currentColor"/><circle cx="38" cy="25" r="2" fill="currentColor"/><circle cx="36" cy="38" r="3" fill="currentColor"/><circle cx="25" cy="40" r="2" fill="currentColor"/></svg>',
+  pain_area: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="18"/><circle cx="32" cy="32" r="6"/><path d="M32 8v6M32 50v6M8 32h6M50 32h6"/></svg>'
 };
 
 let lastShots = '', guide = null, pendingExam = null, selectedEcgMode = 'chest', voiceOn = true, lastSpeak = -1;
@@ -605,13 +606,26 @@ function speakPromptAndListen(autoListen = false) {
   });
 }
 
+let loggedInPatientId = '';
+async function loadLoggedInPatient() {
+  try {
+    const d = await (await fetch('/api/login')).json();
+    loggedInPatientId = (d.patient_id || '').trim();
+    const label = (d.masked_aadhaar || d.patient_id || '').trim();
+    if (label && $('loginPill')) {
+      $('loginText').textContent = 'Aadhaar ID: ' + label;
+      $('loginPill').classList.remove('hidden');
+    }
+  } catch (e) {}
+}
+
 async function ensureInterview(reset = false, speakNow = false) {
   if (interview && !reset) return interview;
-  const pid = $('patientId').value.trim();
+  if (!loggedInPatientId) await loadLoggedInPatient();
   const data = await (await fetch('/api/interview/start', {
     method: 'POST',
     headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({language: intakeLang, patient_id: pid}),
+    body: JSON.stringify({language: intakeLang, patient_id: loggedInPatientId}),
   })).json();
   interview = data;
   renderInterview();
@@ -1198,7 +1212,7 @@ $('consentYes').onclick = async () => {
   const modeQ = pendingExam === 'ecg' ? '&mode=' + encodeURIComponent(selectedEcgMode) : '';
   const reasonQ = selectedReason ? '&reason=' + encodeURIComponent(selectedReason.id) : '';
   const ivQ = interview?.interview_id ? '&interview_id=' + encodeURIComponent(interview.interview_id) : '';
-  await post('/api/start/' + pendingExam + '?consent=1&patient_id=' + encodeURIComponent($('patientId').value.trim()) + modeQ + reasonQ + ivQ);
+  await post('/api/start/' + pendingExam + '?consent=1&patient_id=' + encodeURIComponent(loggedInPatientId) + modeQ + reasonQ + ivQ);
 };
 const finishNow = () => { speechSynthesis && speechSynthesis.cancel(); lastSpeak = -1; post('/api/finish'); };
 $('stageStop').onclick = finishNow;
