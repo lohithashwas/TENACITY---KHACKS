@@ -1,19 +1,47 @@
-"""Three audience views rendered from the same case record."""
+"""Green and white report pages, one per audience, all built from the same case record."""
 import base64, mimetypes
 from html import escape as e
 from pathlib import Path
+from insight import NAMES, SRC
 
-PLAIN = {"tongue": "Tongue", "skin": "Skin", "burn_injury": "Injury", "wound": "Wound",
-         "retina": "Back of the eye", "external_eye": "Front of the eye"}
+CSS = """:root{--g:#1b7f4b;--g2:#0f5c35;--gl:#e9f6ef;--line:#cfe6d8;--ink:#17301f}*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 system-ui,'Segoe UI',Arial,sans-serif;color:var(--ink);background:#fff}
+header{background:var(--g);color:#fff;padding:22px 5vw}header h1{margin:0;font-size:1.5rem}header p{margin:.3rem 0 0;opacity:.92}
+main{max-width:980px;margin:auto;padding:8px 5vw 48px}section{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:16px 0}
+h2{color:var(--g2);font-size:1.15rem;margin:0 0 10px}h3{color:var(--g2);margin:14px 0 6px}
+.kp{list-style:none;padding:0;margin:0}.kp li{border-left:5px solid var(--g);background:var(--gl);padding:8px 12px;margin:8px 0;border-radius:6px}
+.kp li.attention{border-color:#c98a00;background:#fff7e0}.kp li.alert{border-color:#b3261e;background:#fdeceb}
+table{border-collapse:collapse;width:100%;display:block;overflow-x:auto}th,td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--gl)}
+.chip{padding:1px 9px;border-radius:99px;font-size:.8rem;background:var(--gl);border:1px solid var(--line);white-space:nowrap}
+.chip.attention,.chip.check{background:#fff7e0;border-color:#e3c36a}.chip.alert{background:#fdeceb;border-color:#e6a19c}.chip.muted{background:#f4f4f4;border-color:#ddd}
+img{max-width:320px;width:100%;border-radius:10px;border:1px solid var(--line)}small,.muted{color:#4d6b57}a{color:var(--g)}
+@media print{header{background:#fff;color:#000;border-bottom:3px solid var(--g)}}"""
+PCHIP = {"normal": "Usual range", "attention": "Clinician will review", "alert": "Clinician will review", "check device": "Will be measured again"}
+REPORT_TITLES = {
+    "patient": "Patient Summary Report",
+    "doctor": "AI Insight Report",
+    "healthcare worker": "AI Summary for the Worker",
+}
+REPORT_FILES = {
+    "patient": "patient_summary_report.html",
+    "doctor": "ai_insight_report.html",
+    "healthcare worker": "ai_summary_for_the_worker.html",
+}
 
 def ul(items):
     return "<ul>" + "".join(f"<li>{i}</li>" for i in items) + "</ul>" if items else "<p>None recorded.</p>"
+
+def card(title, body):
+    return f"<section><h2>{title}</h2>{body}</section>" if body else ""
+
+def link(src):
+    return f' <small>(<a href="{e(src["url"])}">{e(src["authority"])}</a>)</small>' if src else ""
 
 def image(f):
     if not f["image"]:
         return "<p><i>Image unavailable.</i></p>"
     data = base64.b64encode(Path(f["image"]).read_bytes()).decode()
-    return f'<img style="max-width:320px" src="data:{mimetypes.guess_type(f["image"])[0]};base64,{data}" alt="examination image">'
+    return f'<img src="data:{mimetypes.guess_type(f["image"])[0]};base64,{data}" alt="examination image">'
 
 def why(info, audience):
     if not info:
@@ -23,46 +51,115 @@ def why(info, audience):
         if audience != "doctor" and f["state"] != "present":
             continue
         extra = f" — {e('; '.join(f['evidence']))}" if audience == "doctor" and f["evidence"] else ""
-        clash = " <b>(conflicts with consultation)</b>" if f["conflict"] else ""
-        rows.append(f"{e(name)}: <b>{f['state']}</b>{extra}{clash}")
-    return (f"<p><b>Published fact:</b> {e(info['fact'])}<br>Source: <a href='{e(info['url'])}'>"
-            f"{e(info['authority'])}</a> (checked {info['checked']})</p>"
+        rows.append(f"{e(name)}: <b>{f['state']}</b>{extra}" + (" <b>(conflicts with consultation)</b>" if f["conflict"] else ""))
+    return (f"<p><b>Published fact:</b> {e(info['fact'])}<br>Source: <a href='{e(info['url'])}'>{e(info['authority'])}</a> (checked {info['checked']})</p>"
             "<p><b>Possible contributing factors</b> (not confirmed as the cause):</p>" + ul(rows))
 
-def render(r, audience, summary=None):
-    out = [f"<!doctype html><meta charset='utf-8'><title>{audience} report</title>",
-           f"<h1>{audience.title()} report — DRAFT, needs clinician review</h1>",
-           f"<p>Patient {e(r['patient_id'])} · examined {e(r['exam_date'])}</p>",
-           "<p>AI observations are not a diagnosis.</p>"]
-    if r["alerts"]:
-        out.append("<h2>Warning signs</h2>" + ul([f"{e(a['text'])} (<a href='{e(a['url'])}'>CDC</a>)" for a in r["alerts"]]))
-    if summary:
-        sentences, problem = summary
-        if sentences:
-            out.append("<h2>Summary written by local AI (check against the details below)</h2><p>"
-                       + " ".join(e(s["text"]) for s in sentences) + "</p>")
-        elif audience == "doctor":
-            out.append(f"<p><i>AI summary left out: {e(problem)}.</i></p>")
-    out.append("<h2>Reported complaints</h2>" + ul([e(c) for c in r["complaints"]]))
-    out.append("<h2>Examinations</h2>")
-    for f in r["findings"]:
-        out.append(f"<h3>{PLAIN[f['model']]}</h3>" + image(f))
-        if audience == "patient":
-            if f["flagged"] and f["model"] != "tongue":
-                out.append(f"<p>The computer check noticed something that may relate to <b>{e(f['top'])}</b>. A clinician needs to confirm it.</p>")
-            else:
-                out.append("<p>Please discuss this examination with your clinician. This check cannot rule out a problem.</p>")
-        else:
-            flag = "above" if f["flagged"] else "not above"
-            out.append(f"<p>Top model label: <b>{e(f['top'])}</b>, score {f['score']} ({flag} display threshold; not a disease probability)</p>")
-        src = f.get("source")
-        if src and audience != "patient":
-            out.append("<p><small>Model " + e(str(src.get("model"))) + " · job " + e(str(src.get("job"))) + " · processed " + e(str(src.get("processed_at"))) + "</small></p>")
+def vitals_table(r, plain):
+    if not r["checks"]:
+        return ""
+    head = "<tr><th>Measurement</th><th>Value</th><th>Result</th>" + ("" if plain else "<th>Taken</th><th>Note</th>") + "</tr>"
+    rows = []
+    for c in r["checks"]:
+        label = PCHIP.get(c["status"], "Not used") if plain else c["status"]
+        cls = {"not current": "muted", "not interpreted": "muted", "check device": "check"}.get(c["status"], c["status"])
+        row = f"<td>{e(c['name'])}</td><td>{e(c['value'])}</td><td><span class='chip {cls}'>{e(label)}</span></td>"
+        if not plain:
+            when = (c["time"] or "unknown")[:16].replace("T", " ")
+            row += f"<td>{e(when)}</td><td>{e(c['note'])}{link(SRC.get(c['src']))}</td>"
+        rows.append(f"<tr>{row}</tr>")
+    return "<table>" + head + "".join(rows) + "</table>"
+
+def condition_banner(r, audience):
+    level = r.get("condition_level", "non_critical")
+    if level == "critical":
+        crit = r.get("critical_conclusion") or {}
+        reasons = ul([e(x) for x in crit.get("critical_reasons", [])])
+        obs = ul([e(x) for x in crit.get("observed_summary", [])])
         if audience == "doctor":
-            out.append("<details><summary>All scores</summary>" + ul([f"{e(k)}: {v}" for k, v in f["all_scores"]]) + "</details>")
-        out.append(why(f["explanation"], audience))
-    if audience != "patient":
-        out.append("<h2>Previous records</h2>" + ul([e(f"{h['recorded_on'] or 'undated'} {h['category']}: {h['name']} {h['value'] or ''} [{h['status'] or 'status unknown'}]") for h in r["history"]]))
-        out.append("<h2>Missing information</h2>" + ul([e(m) for m in r["missing"]]))
-    out.append("<h2>Next step</h2><p>Review these results with a qualified clinician.</p>")
+            return (
+                "<section style='border:2px solid #b3261e;background:#fdeceb'>"
+                "<h2 style='color:#b3261e'>CRITICAL CONDITION — Doctor Verification Required</h2>"
+                f"<p><b>Why flagged critical:</b></p>{reasons}"
+                f"<p><b>All observed data:</b></p>{obs}"
+                f"<p><b>AI Conclusion:</b> {e(crit.get('conclusion', ''))}</p>"
+                f"<p><b>{e(crit.get('verification_question', 'Is this conclusion correct?'))}</b></p>"
+                "<div style='margin:10px 0'>"
+                "<label style='margin-right:16px'><input type='radio' name='doc_ok' value='yes'> Yes, conclusion is correct</label>"
+                "<label><input type='radio' name='doc_ok' value='no'> No, needs correction</label>"
+                "</div>"
+                "<p><label><b>Doctor Note:</b><br>"
+                "<textarea id='docNote' rows='3' style='width:100%;padding:8px;border:1px solid #b3261e;border-radius:8px;font:inherit' "
+                "placeholder='Enter clinical verification note or correction...'></textarea></label></p>"
+                "<button type='button' onclick=\"localStorage.setItem('phcc_doc_review', JSON.stringify({ok:(document.querySelector('input[name=doc_ok]:checked')||{}).value||'', note:document.getElementById('docNote').value})); document.getElementById('docSaved').textContent='Note saved for clinical handover.';\" "
+                "style='background:#b3261e;color:#fff;border:0;padding:8px 16px;border-radius:8px;font-weight:600;cursor:pointer'>Save Doctor Review</button> "
+                "<span id='docSaved' style='margin-left:8px;font-weight:600;color:#17301f'></span>"
+                "</section>"
+            )
+        return (
+            "<section style='border:2px solid #b3261e;background:#fdeceb'>"
+            "<h2 style='color:#b3261e'>CRITICAL — Immediate Doctor Review Needed</h2>"
+            f"<p>Urgent signs were observed. A full report has been sent for doctor confirmation.</p>{reasons}</section>"
+        )
+
+    nc = r.get("non_critical_guidance")
+    if not nc:
+        return ""
+    srcs = ", ".join(
+        f"<a href='{e(s['url'])}' target='_blank' rel='noopener'>{e(s['authority'])}</a>"
+        if s.get("url") else e(s.get("authority", ""))
+        for s in nc.get("sources", [])
+    )
+    return (
+        "<section style='border:2px solid #1b7f4b;background:#e9f6ef'>"
+        "<h2 style='color:#0f5c35'>NON-CRITICAL — Easy Summary &amp; What to Follow</h2>"
+        f"<p><b>Reason:</b> {e(nc.get('reason', ''))}</p>"
+        f"<p><b>What we found:</b> {e(nc.get('finding', ''))}</p>"
+        "<p><b>What you need to follow:</b></p>" + ul([e(x) for x in nc.get("follow", [])]) +
+        f"<p><small><b>Trusted source:</b> {srcs} (reviewed medical reference — not a diagnosis)</small></p>"
+        "</section>"
+    )
+
+
+def render(r, audience, summary=None):
+    plain = audience == "patient"
+    title = REPORT_TITLES.get(audience, f"{audience.title()} report")
+    out = [f"<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+           f"<title>{e(title)}</title><style>{CSS}</style>",
+           f"<header><h1>{e(title)}</h1><p>Patient {e(str(r['patient_id']))} · examined {e(r['exam_date'])} · "
+           f"Condition: <b>{e(r.get('condition_level', 'non_critical').replace('_', ' ').upper())}</b> · "
+           "DRAFT: needs clinician review. AI observations are not a diagnosis.</p></header><main>"]
+    out.append(condition_banner(r, audience))
+    out.append(card("What is happening", "<ul class='kp'>" + "".join(
+        f"<li class='{i['level']}'>{e(i['plain'] if plain else i['text'])}{'' if plain else link(i['source'])}</li>"
+        for i in r["insights"]) + "</ul>" if r["insights"] else ""))
+    if summary and summary[0]:
+        out.append(card("Summary written by local AI (check it against the details)", "<p>" + " ".join(e(s["text"]) for s in summary[0]) + "</p>"))
+    elif summary and audience == "doctor":
+        out.append(f"<p><i>AI summary left out: {e(summary[1])}.</i></p>")
+    out.append(card("Vitals", vitals_table(r, plain)))
+    iv = r.get("interview")
+    if iv and not plain:
+        turns = "".join(f"<tr><td>{t['n']}</td><td>{e(t['question'] or '')}</td><td>{e(t['reply'] or '')}</td><td>{e(t['choice'] or '')}</td></tr>" for t in iv["turns"])
+        out.append(card("Interview", "<table><tr><th>#</th><th>Question</th><th>Patient reply</th><th>Choice</th></tr>" + turns
+                        + "</table><p class='muted'>Replies are speech-to-text and may contain errors.</p>"))
+    body = ""
+    for f in r["findings"]:
+        body += f"<h3>{NAMES[f['model']]}</h3>" + image(f)
+        if plain:
+            body += "<p>" + (f"The check noticed something that may relate to <b>{e(f['top'])}</b>. A clinician needs to confirm it."
+                             if f["flagged"] and f["model"] != "tongue" else "A clinician will review this examination. This check cannot rule out a problem.") + "</p>"
+        else:
+            body += f"<p>Top model label: <b>{e(f['top'])}</b>, score {f['score']:g} ({'above' if f['flagged'] else 'not above'} display threshold; not a disease probability)</p>"
+            src = f.get("source")
+            if src:
+                body += f"<p><small>Model {e(str(src.get('model')))} · job {e(str(src.get('job')))} · processed {e(str(src.get('processed_at')))}</small></p>"
+        if audience == "doctor":
+            body += "<details><summary>All scores</summary>" + ul([f"{e(k)}: {v:g}" for k, v in f["all_scores"]]) + "</details>"
+        body += why(f["explanation"], audience)
+    out.append(card("Examinations", body))
+    if not plain:
+        out.append(card("Previous records", ul([e(f"{h['recorded_on'] or 'undated'} {h['category']}: {h['name']} {h['value'] or ''} [{h['status'] or 'status unknown'}]") for h in r["history"]])))
+        out.append(card("Missing information", ul([e(m) for m in r["missing"]])))
+    out.append(card("Next step", "<p>Review these results with a qualified clinician.</p>") + "</main></html>")
     return "\n".join(out)

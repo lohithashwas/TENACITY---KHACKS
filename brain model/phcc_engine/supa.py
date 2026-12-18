@@ -54,7 +54,13 @@ class Client:
             with urllib.request.urlopen(urllib.request.Request(self.url + path, data, headers), timeout=30) as r:
                 return r.read()
         except urllib.error.HTTPError as err:
-            raise RuntimeError(f"Supabase answered {err.code} for {path.split('?')[0]}") from None
+            try:
+                info = json.loads(err.read())
+                reason = next((str(info[k]) for k in ("msg", "error_description", "message", "error") if info.get(k)), "")
+            except ValueError:
+                reason = ""
+            err.close()
+            raise RuntimeError(f"Supabase answered {err.code} for {path.split('?')[0]}" + (f": {reason}" if reason else "")) from None
         except urllib.error.URLError as err:
             raise RuntimeError(f"cannot reach Supabase ({err.reason})") from None
 
@@ -136,6 +142,7 @@ def fetch_case(base, hours=48, client=None, cache="images", now=None):
     meta = next((j.get("metadata") or {} for j in newest.values() if isinstance(j.get("metadata"), dict)), {})
     case = {**base, "results": results, "notes": notes}
     if newest:
+        case["anchor"] = max(parse_ts(j["created_at"]) for j in newest.values()).isoformat()
         case["exam_date"] = max(parse_ts(j["created_at"]) for j in newest.values()).date().isoformat()
     case["patient_id"] = meta.get("patient_id") or base.get("patient_id") or "UNKNOWN"
     return case

@@ -1,5 +1,6 @@
 """Builds one verified case record. No language model: every statement is traceable."""
 import json, sqlite3
+from insight import build as build_insights
 from datetime import date
 from pathlib import Path
 
@@ -108,6 +109,9 @@ def build_record(case, db):
     missing += case.get("notes", [])
     if case.get("age") is None: missing.append("Age not recorded")
     if not hist: missing.append("No previous history found")
-    return {"patient_id": case["patient_id"], "exam_date": case["exam_date"],
+    record = {"patient_id": case["patient_id"], "exam_date": case["exam_date"],
             "complaints": sorted(signs), "history": hist, "findings": findings,
-            "alerts": alerts, "missing": missing}
+            "alerts": alerts, "missing": missing, "vitals": case.get("vitals") or {},
+            "interview": case.get("interview"), "anchor_time": case.get("anchor_time")}
+    record.update(build_insights(record))
+    return record

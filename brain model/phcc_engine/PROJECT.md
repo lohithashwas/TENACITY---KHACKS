@@ -641,6 +641,8 @@ Where the two differ, the code follows section 14.
 | 18 Dec 2026 | Notes updated, run scripts added | This section, `run.py`, `add_history.py`, `case.json` |
 | 18 Dec 2026 | Qwen3.5 4B chosen to try; model layer and architecture added | `llm.py`, section 19 |
 | 18 Dec 2026 | One-click Windows setup added | `START.bat`, not yet tested on Windows |
+| 18 Dec 2026 | First Windows run: self-test passed; login to the image database failed with HTTP 400 | Error message now shows Supabase's reason; test noise silenced |
+| 18 Dec 2026 | Patient database connected (vitals + interview), interpretation rules and green/white pages added | `vitals.py`, `insight.py`, `reports.py`, section 21; tested only against a simulated server |
 | 18 Dec 2026 | Supabase connection added: results and images read from `prediction_jobs` and the `medical-images` bucket | `supa.py`, `.env.example`, section 20; tested only against a simulated server |
 
 ## 14. Implementation status
@@ -654,11 +656,13 @@ Where the two differ, the code follows section 14.
 | Clinical correlation (5) | Partly | Text matching of factors; no urgency levels |
 | Three reports (6) | Partly | Draft HTML; sections need review |
 | Images (7) | Partly | Downloaded from Supabase and embedded in reports; no quality or type check |
+| Vitals and interview from the patient database | Partly | `vitals.py`; time-matched to the interview; not yet run against the real database |
+| "What is happening" interpretation | Partly | `insight.py`: sourced rules for BP, temperature, SpO2, heart rate; no glucose, stress or ECG interpretation |
 | Live model results | Partly | `supa.py`; not yet run against the real database |
 | Local language model (8) | Partly | `llm.py` written; not yet run with a real model |
 | Online retrieval (8) | Not started | |
 | Security and privacy (8) | Not started | No login, no encryption |
-| Testing and validation (9) | Started | 15 automated tests; no clinical validation |
+| Testing and validation (9) | Started | 19 automated tests; no clinical validation |
 
 Assumptions made: history records may lack date or status; the display
 threshold of 50 is a placeholder, not a validated value.
@@ -672,6 +676,9 @@ are US agencies.
 
 - [ ] Run the demo on the HP Victus (section 17).
 - [ ] **Change the Supabase password** (it was pasted into a chat) and **turn on row-level security** on the tables (the dashboard shows it disabled; see section 20).
+- [ ] **Rotate the patient project's service key** (it was pasted into a chat). The system does not use it, only the public key.
+- [ ] Make the patient tables readable for the public key (section 21), or tell us another way.
+- [ ] Send a screenshot of the `bp_readings` table (the `bp` table has no timestamp column).
 - [ ] Fill in `.env` with the email and password (see section 20).
 - [ ] Tell us how a result is linked to a patient (see section 20) and send a screenshot of `prediction_results`.
 - [ ] Install Ollama, try `--llm` and note speed and dropped summaries (section 19).
@@ -803,7 +810,7 @@ or failed), `image_path` (file in the `medical-images` bucket),
    and the report says so.
 5. Downloads each image and embeds it in the reports. Doctor reports also show
    model name, job id and processing time.
-6. Age and consultation still come from `case.json`; history from `history.db`.
+6. Age is not recorded in the databases, so it shows as missing unless you add `--age=NN`. The consultation comes from the interview (section 21). History is still the local `history.db`.
 
 **Setup.** `START.bat` opens Notepad with `.env` on first run. Fill in
 `SUPABASE_USER_EMAIL` and `SUPABASE_USER_PASSWORD`. Keep the file private.
@@ -819,3 +826,62 @@ patient by time window, or by `metadata.patient_id` if you start saving it.
 Two people testing within 48 hours would be mixed up. Scores are assumed to
 be percentages (0-100), as in the examples seen. Burn/injury and retina jobs
 have not been seen yet.
+
+
+## 21. Patient database, interview and interpretation
+
+**Second Supabase project** (variables `VITALS_URL`, `VITALS_KEY` in `.env`; public key only, read only).
+
+| Table | What the system uses | Time used for matching |
+|---|---|---|
+| `conversation_messages` | Latest interview (all turns), categories, suggested exams, emergency flag, patient id | `answered_at` |
+| `Temperature` | temperature_c / temperature_f | `created_at` |
+| `band_data` | spo2, stress, ecg | `created_at` |
+| `bp` | sys, dia, hr | none: last row returned (order not guaranteed) |
+| `glucose` | mg_dl / mmol_l | `datetime` (the reading's own date) |
+
+**Matching.** The latest interview sets the examination time and the patient
+id. For each vitals table the row closest in time is used if within 120
+minutes (`--window=N`). Otherwise the latest row is shown but marked "not
+current" and not interpreted. The vitals tables have no patient column, so
+matching is by time only.
+
+**What the system now says ("What is happening").** Fixed rules, each with its source:
+
+| Measure | Rule | Source |
+|---|---|---|
+| Blood pressure | normal / elevated / stage 1 / stage 2 / severe categories | American Heart Association |
+| Temperature | 38.0 C or higher = fever range; below 34 or above 42 C = device problem (project rule, no source) | US CDC |
+| SpO2 | below 95 % = lower than usual | MedlinePlus (US NLM) |
+| Heart rate | resting 60-100 bpm | American Heart Association |
+| Stress, ECG, glucose | shown, not interpreted (units or context unknown) | none |
+
+It also compares the interview with the images (for example "patient
+reports an eye problem, image model says normal; examination still needed")
+and lists suggested exams that have no result yet.
+
+**Reports** are now green and white. Amber and red appear only for warnings.
+
+**Reading the data.** The tables show "RLS policy" (row-level security on),
+so the public key may be refused (HTTP 401/403); the run then reports "add a
+read policy". `conversation_messages` has RLS disabled, which means anyone with
+the public key can read and change it. Both need a deliberate decision before
+real use. The system never uses the service key.
+
+**Known gaps.** `bp` rows have no time, so BP statements say so. Interview
+replies are speech-to-text (often garbled); the `choice_id` values (such as
+`c_allergy`, `ew2`) are not decoded. An "allergy" category is treated as a
+reported allergy factor. Age is missing. Thresholds assume adults.
+Not built: an auto-refreshing live page.
+
+
+## 22. Troubleshooting
+
+| Message | Meaning | Fix |
+|---|---|---|
+| `Supabase answered 400 for /auth/v1/token` | The email or password in `.env` was rejected (or the email is not confirmed) | Open `.env`, fix `SUPABASE_USER_EMAIL` and `SUPABASE_USER_PASSWORD` (keep the single quotes), save, run `START.bat` again. If the password was changed, use the new one. Check the user exists under Authentication > Users in the image project. |
+| `... answered 401 ...` | The key is not allowed to read that table | Add a read policy in Supabase (section 21) |
+| `cannot reach Supabase` | No internet, or a wrong `SUPABASE_URL` | Check the connection and the URL in `.env` |
+| `.env` file not found after saving | Notepad saved it as `.env.txt` | Rename it to `.env` (show file extensions in File Explorer) |
+
+Warnings about "ResourceWarning" in older versions were harmless test noise.

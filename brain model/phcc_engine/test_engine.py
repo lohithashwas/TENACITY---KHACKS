@@ -54,4 +54,5 @@ class Model(unittest.TestCase):
         r["patient_id"] = "SECRET-ID"
         self.assertNotIn("SECRET-ID", " ".join(facts_for(r, "doctor").values()))
 
-unittest.main()
+if __name__ == "__main__":
+    unittest.main()

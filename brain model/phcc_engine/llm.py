@@ -12,7 +12,7 @@ STYLE = {"doctor": "concise clinical English", "healthcare worker": "short pract
 
 def facts_for(record, audience):
     """No patient ID, no dates, no scores."""
-    facts = [a["text"] for a in record["alerts"]]
+    facts = [i["plain" if audience == "patient" else "text"] for i in record["insights"] if i["level"] != "info" or audience != "patient"]
     if record["complaints"]:
         facts.append("Patient reports: " + ", ".join(record["complaints"]))
     for f in record["findings"]:

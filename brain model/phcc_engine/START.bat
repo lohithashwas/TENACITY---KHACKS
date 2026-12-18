@@ -23,8 +23,8 @@ if not defined PY goto restart_needed
 
 echo.
 echo [2/5] Self-test
-%PY% test_engine.py || goto failed
-%PY% test_supa.py || goto failed
+%PY% -W ignore test_engine.py || goto failed
+%PY% -W ignore test_supa.py || goto failed
 if not exist history.db %PY% add_history.py
 
 echo.
@@ -58,6 +58,11 @@ copy .env.example .env >nul
 echo Notepad will open. Replace YOUR_EMAIL and YOUR_PASSWORD with the Supabase login, save, then close Notepad.
 notepad .env
 :env_ready
+findstr /c:"VITALS_URL" .env >nul 2>&1 && goto vitals_ok
+echo.>>.env
+echo VITALS_URL=https://tiulswybnactdclgpfof.supabase.co>>.env
+echo VITALS_KEY=sb_publishable_4FfMtc90ehuze_c6ogiv1w_GZCW1vtY>>.env
+:vitals_ok
 set "SRC="
 findstr /c:"YOUR_" .env >nul 2>&1 && goto no_db
 set "SRC=--supabase"
@@ -66,9 +71,9 @@ goto make_reports
 echo Supabase login not filled in. Using the made-up demo patient instead.
 :make_reports
 %PY% run.py case.json %SRC% %AI% || goto failed
-start "" "output\latest\doctor.html"
-start "" "output\latest\healthcare_worker.html"
-start "" "output\latest\patient.html"
+start "" "output\latest\ai_insight_report.html"
+start "" "output\latest\ai_summary_for_the_worker.html"
+start "" "output\latest\patient_summary_report.html"
 echo.
 echo Done. Reports are in the output\latest folder.
 pause
@@ -97,7 +102,10 @@ goto stop
 echo Python was not found after installing. Restart the laptop and run START.bat again.
 goto stop
 :failed
-echo Something failed. Take a screenshot of this window and share it.
+echo Something failed. Read the message above.
+echo If it mentions the Supabase login (400), open the file named .env in this folder with Notepad,
+echo fix SUPABASE_USER_EMAIL and SUPABASE_USER_PASSWORD, save, and run START.bat again.
+echo Otherwise take a screenshot of this window and share it.
 :stop
 pause
 exit /b 1
