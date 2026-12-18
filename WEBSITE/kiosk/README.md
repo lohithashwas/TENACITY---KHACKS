@@ -103,3 +103,65 @@ or assistant service calls require separately provided backend APIs.
 
 Run `npm run test:voice` for mocked browser voice selection, answer parsing,
 navigation intent, negation and ambiguous-choice checks.
+
+## Operations dashboard
+
+`/admin` brings together demand charts, a facility heatmap, clinician capacity,
+patient queues, emergency coordination and device telemetry. `/doctor/autocare`
+provides the clinician consultation interface. The dashboard expects the
+allocation service's `/api/autocare` JSON/SSE contract and the independent
+`/api/sensor-health` feed. No allocation engine, doctor registry, Firebase
+credential, emergency dispatcher or API route handler is included here.
+
+The map uses Leaflet with OpenStreetMap attribution. Geographic markers require
+verified coordinates from the data source. API failures are reported as
+unavailable; browser sign-in does not authorise production clinical actions.
+
+### Campus map preview
+
+When the allocation endpoint is not installed (HTTP 404 or 501), Admin loads
+`public/data/campus-operations.json`: a labelled, read-only Anna University
+campus sample with fictional patients, clinicians and care stations. The
+geographic campus anchors and source links are retained. No operational medical
+records, live credentials or server allocation logic are included in this data.
+
+The sample cannot send commands or claim a healthy allocation worker. Identity
+failures from a real API do not trigger this fallback. With a working API the
+dashboard uses its SSE updates instead. Run `npm run test:campus` to check the
+sample contract and reservation references.
+
+## Intake and nearby care
+
+`/portal/intake` supports structured patient-reported intake with review and
+confirmation. Typed entry works independently of the optional local speech
+service. Voice recording/transcription expects `/api/local-assistant/*`; no
+speech server, model weights or API credentials are part of this frontend.
+The resulting encounter is explicitly unvalidated for clinical use and does
+not create diagnoses or test orders.
+
+`/portal/care` provides medicine, scan and laboratory request forms, a reference
+provider directory and browser-local prescription attachments. Requests are
+saved on the device and require direct provider confirmation; the interface
+does not make purchases, transmit prescriptions or confirm service availability.
+Run `npm run test:care` for intake validation and care-intent parsing checks.
+
+## Connecting and validating the frontend
+
+Copy `.env.example` to `.env.local` and optionally set `KIOSK_API_ORIGIN` to the
+existing MEDIKET API origin. See [API connections](./API.md) for endpoint
+contracts, preview behaviour and the distinction from the medication follow-up
+backend. Local environment files and generated speech assets are ignored by Git.
+
+```sh
+npm ci
+npm test
+npm run build
+npm start
+```
+
+The frontend routes cover the kiosk home, account access, patient dashboard,
+guided screening, intake, vital history, nearby care, appointments, messaging,
+clinician workspaces and operations monitoring. Device feeds, verified identity,
+clinical allocation, emergency dispatch and external communications require
+their existing backend integrations. No backend deployment is performed by
+building or publishing this folder.

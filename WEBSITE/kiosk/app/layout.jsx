@@ -9,6 +9,7 @@ import './dedicated-dashboard.css';
 import './interactive.css';
 import VitalLogService from './vital-log-service';
 import './voice-assistant.css';
+import './care-dashboard.css';
 import { VoiceAssistant } from './voice-assistant';
 import VoiceFormGuide from './voice-form-guide';
 import VoiceJourney from './voice-journey.jsx';
