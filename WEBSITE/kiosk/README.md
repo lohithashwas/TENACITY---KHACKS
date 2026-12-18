@@ -116,3 +116,16 @@ credential, emergency dispatcher or API route handler is included here.
 The map uses Leaflet with OpenStreetMap attribution. Geographic markers require
 verified coordinates from the data source. API failures are reported as
 unavailable; browser sign-in does not authorise production clinical actions.
+
+### Campus map preview
+
+When the allocation endpoint is not installed (HTTP 404 or 501), Admin loads
+`public/data/campus-operations.json`: a labelled, read-only Anna University
+campus sample with fictional patients, clinicians and care stations. The
+geographic campus anchors and source links are retained. No operational medical
+records, live credentials or server allocation logic are included in this data.
+
+The sample cannot send commands or claim a healthy allocation worker. Identity
+failures from a real API do not trigger this fallback. With a working API the
+dashboard uses its SSE updates instead. Run `npm run test:campus` to check the
+sample contract and reservation references.

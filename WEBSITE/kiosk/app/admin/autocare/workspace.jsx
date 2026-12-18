@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import Caregrid from './caregrid';
 import OperationsDashboard from './dashboard';
+import { loadCampusPreview } from './preview.mjs';
 import './workspace.css';
 
 const tabs = [['overview', 'Overview'], ['queue', 'Live patient queue'], ['doctors', 'Doctor pool'], ['caregrid', 'CAREGRID'], ['allocation', 'Smart allocation'], ['forecast', 'Demand forecast'], ['emergency', 'Emergency monitoring'], ['consultation', 'Doctor consultation']];
@@ -19,6 +20,7 @@ function Table({ columns, rows, empty = 'No records in this view.' }) {
 export default function AutoCareWorkspace({ doctorView = false }) {
   const [tab, setTab] = useState(doctorView ? 'consultation' : 'overview');
   const [data, setData] = useState(null); const [error, setError] = useState(''); const [connected, setConnected] = useState(false);
+  const [sample, setSample] = useState(false);
   const [busy, setBusy] = useState(false); const [message, setMessage] = useState('');
   const [region, setRegion] = useState('all'); const [district, setDistrict] = useState('all'); const [facilityId, setFacilityId] = useState('all');
   const [facilityType, setFacilityType] = useState('all'); const [speciality, setSpeciality] = useState('all'); const [urgency, setUrgency] = useState('all'); const [status, setStatus] = useState('all'); const [range, setRange] = useState('all');
@@ -30,7 +32,14 @@ export default function AutoCareWorkspace({ doctorView = false }) {
       controller = new AbortController();
       try {
         const response = await fetch('/api/autocare?stream=1', { headers: await authHeaders(), signal: controller.signal, cache: 'no-store' });
-        if (!response.ok) { const problem = await response.json(); throw new Error(problem.error || 'AUTOCARE unavailable.'); }
+        if (!response.ok) {
+          if (!doctorView && [404, 501].includes(response.status)) {
+            const preview = await loadCampusPreview(controller.signal);
+            if (!disposed) { setData(preview); setSample(true); setConnected(false); setError(''); }
+            return;
+          }
+          const problem = await response.json().catch(() => ({})); throw new Error(problem.error || 'AUTOCARE unavailable.');
+        }
         const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = '';
         while (!disposed) {
           const { value, done } = await reader.read(); if (done) break;
@@ -42,7 +51,7 @@ export default function AutoCareWorkspace({ doctorView = false }) {
             const next = JSON.parse(line.slice(6));
             if (!disposed) {
               if (next.error) { setError(next.error); setConnected(false); }
-              else { setData(next); setConnected(true); setError(''); }
+              else { setData(next); setSample(false); setConnected(true); setError(''); }
             }
           }
         }
@@ -50,8 +59,9 @@ export default function AutoCareWorkspace({ doctorView = false }) {
       if (!disposed) { setConnected(false); retry = setTimeout(connect, 2000); }
     };
     connect(); return () => { disposed = true; clearTimeout(retry); controller?.abort(); };
-  }, []);
+  }, [doctorView]);
   const command = async (type, payload = {}) => {
+    if (sample) { setMessage('Connect the allocation API to perform consultation actions.'); return; }
     setBusy(true); setMessage('');
     try {
       const eventId = `ui-${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -82,7 +92,7 @@ export default function AutoCareWorkspace({ doctorView = false }) {
   const ownAssignments = (data?.assignments || []).filter(a => a.doctorId === consultationDoctor && ['DOCTOR_NOTIFIED', 'AWAITING_CONSULTATION', 'IN_CONSULTATION'].includes(a.status));
   const selection = facilities.find(f => f.id === selected);
   const options = (values, setter, value, label) => <label>{label}<select value={value} onChange={e => setter(e.target.value)}><option value="all">All</option>{[...new Set(values)].map(item => <option key={item} value={item}>{words(item)}</option>)}</select></label>;
-  if (!doctorView) return <OperationsDashboard data={data} connected={connected} error={error} busy={busy} command={command} message={message}/>;
+  if (!doctorView) return <OperationsDashboard data={data} connected={connected} error={error} busy={busy} command={command} message={message} sample={sample}/>;
   return <section id="autocare" className="admin-panel ac-workspace">
     <div className="ac-title"><div><span className="admin-kicker">AUTONOMOUS HEALTHCARE COORDINATION</span><h2>MEDIKIT AUTOCARE<span>Care, connected.</span></h2></div><span className={`ac-stream ${connected ? 'online' : ''}`}>{connected ? '● Live updates' : '○ Reconnecting'}</span></div>
     <div className="ac-notice"><b>{demo ? 'DEMO DATA' : data ? 'LIVE INTEGRATION' : 'CONNECTING'}</b> {demo ? 'Fictional doctors, facilities and patient assessments. Allocation and consultations are simulated; no emergency service is contacted.' : 'Uses verified server identity and configured service adapters. External acknowledgement is tracked separately from delivery.'}</div>
