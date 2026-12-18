@@ -129,3 +129,18 @@ The sample cannot send commands or claim a healthy allocation worker. Identity
 failures from a real API do not trigger this fallback. With a working API the
 dashboard uses its SSE updates instead. Run `npm run test:campus` to check the
 sample contract and reservation references.
+
+## Intake and nearby care
+
+`/portal/intake` supports structured patient-reported intake with review and
+confirmation. Typed entry works independently of the optional local speech
+service. Voice recording/transcription expects `/api/local-assistant/*`; no
+speech server, model weights or API credentials are part of this frontend.
+The resulting encounter is explicitly unvalidated for clinical use and does
+not create diagnoses or test orders.
+
+`/portal/care` provides medicine, scan and laboratory request forms, a reference
+provider directory and browser-local prescription attachments. Requests are
+saved on the device and require direct provider confirmation; the interface
+does not make purchases, transmit prescriptions or confirm service availability.
+Run `npm run test:care` for intake validation and care-intent parsing checks.

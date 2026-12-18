@@ -10,6 +10,7 @@
     "test:history": "node tests/test-vital-history.mjs",
     "test:voice": "node tests/test-browser-speech.mjs && node tests/test-voice-flow.mjs && node tests/test-voice-navigation.mjs && node tests/test-voice-keywords.mjs",
     "test:campus": "node --test tests/campus-preview.test.mjs",
+    "test:care": "node --test tests/intake.test.mjs && node tests/test-care-intent.mjs",
     "predev": "node scripts/prepare-speech-assets.mjs",
     "prebuild": "node scripts/prepare-speech-assets.mjs"
   },
