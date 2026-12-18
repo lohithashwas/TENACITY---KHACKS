@@ -3,6 +3,7 @@
 All credentials (URL, publishable key, owner email/password) are loaded strictly from environment
 variables / .env (never hardcoded in source code). Local disease predictions/probabilities are never uploaded.
 """
+import json
 import mimetypes
 import os
 import pathlib
@@ -73,34 +74,55 @@ def _create_authenticated_client(env: dict):
     return client, str(user.id)
 
 
-def _insert_prediction_job(client, table: str, user_id: str, storage_path: str, input_label: str) -> dict:
-    """Insert a pending job into public.prediction_jobs using input_label (never true_label)."""
-    row_with_uid = {
+def _resolve_person_id(patient_id: str | None, cfg: Config = CONFIG) -> str | None:
+    pid = (patient_id or "").strip()
+    if pid:
+        return pid
+    login_file = cfg.capture_dir.parent / "aadhaar_login.json"
+    if login_file.is_file():
+        try:
+            data = json.loads(login_file.read_text(encoding="utf-8"))
+            pid = str(data.get("patient_id") or "").strip()
+            if pid:
+                return pid
+        except Exception:
+            pass
+    return None
+
+
+def _insert_prediction_job(client, table: str, user_id: str, storage_path: str,
+                           input_label: str, person_id: str | None = None) -> dict:
+    """Insert a pending job into public.prediction_jobs using input_label and person_id (never true_label)."""
+    row = {
         "user_id": user_id,
         "image_path": storage_path,
         "input_label": input_label,
         "status": "pending",
     }
-    try:
-        res = client.table(table).insert(row_with_uid).execute()
-    except Exception as exc:
-        msg = str(exc)
-        # If table does not define a user_id column, retry without it.
-        if "user_id" in msg and ("PGRST204" in msg or "does not exist" in msg or "Could not find" in msg):
-            row_no_uid = {
-                "image_path": storage_path,
-                "input_label": input_label,
-                "status": "pending",
-            }
-            res = client.table(table).insert(row_no_uid).execute()
-        else:
+    if person_id:
+        row["person_id"] = person_id
+
+    for attempt in range(3):
+        try:
+            res = client.table(table).insert(row).execute()
+            break
+        except Exception as exc:
+            msg = str(exc)
+            missing_col = "PGRST204" in msg or "does not exist" in msg or "Could not find" in msg
+            if missing_col and "person_id" in msg and "person_id" in row:
+                row = {k: v for k, v in row.items() if k != "person_id"}
+                continue
+            if missing_col and "user_id" in msg and "user_id" in row:
+                row = {k: v for k, v in row.items() if k != "user_id"}
+                continue
             raise
     rows = getattr(res, "data", None) or []
     return rows[0] if rows else {"image_path": storage_path, "input_label": input_label, "status": "pending"}
 
 
 def upload_medical_image(image_path: str | pathlib.Path, input_label: str,
-                         cfg: Config = CONFIG, session_id: str | None = None) -> dict:
+                         cfg: Config = CONFIG, session_id: str | None = None,
+                         patient_id: str | None = None) -> dict:
     """Authenticate as owner, upload image to medical-images/<user_uuid>/..., and create pending prediction job.
 
     Sends ONLY the image file and its category label (input_label). Never sends local predictions.
@@ -140,8 +162,9 @@ def upload_medical_image(image_path: str | pathlib.Path, input_label: str,
     except Exception as exc:
         raise RuntimeError(f"Supabase storage upload failed ({env['bucket']}/{storage_path}): {exc}") from exc
 
+    person_id = _resolve_person_id(patient_id, cfg)
     try:
-        job = _insert_prediction_job(client, env["table"], user_uuid, storage_path, label)
+        job = _insert_prediction_job(client, env["table"], user_uuid, storage_path, label, person_id=person_id)
     except Exception as exc:
         raise RuntimeError(f"Supabase database insert failed ({env['table']}): {exc}") from exc
 
@@ -150,6 +173,7 @@ def upload_medical_image(image_path: str | pathlib.Path, input_label: str,
         "bucket": env["bucket"],
         "table": env["table"],
         "user_uuid": user_uuid,
+        "person_id": person_id,
         "storage_path": storage_path,
         "input_label": label,
         "job_status": job.get("status", "pending"),
@@ -215,6 +239,7 @@ def select_upload_candidates(result_doc: dict, session_dir: pathlib.Path) -> lis
 def upload_session_results(result_doc: dict, session_dir: pathlib.Path, cfg: Config = CONFIG) -> dict:
     """Upload eligible images from a saved session directory to Supabase, handling all errors gracefully."""
     session_id = result_doc.get("session_id")
+    person_id = _resolve_person_id(result_doc.get("patient_id"), cfg)
     candidates = select_upload_candidates(result_doc, session_dir)
     if not candidates:
         return {"status": "no_eligible_images", "uploads": [], "errors": []}
@@ -226,7 +251,10 @@ def upload_session_results(result_doc: dict, session_dir: pathlib.Path, cfg: Con
     uploads, errors = [], []
     for item in candidates:
         try:
-            res = upload_medical_image(item["path"], item["input_label"], cfg=cfg, session_id=session_id)
+            res = upload_medical_image(
+                item["path"], item["input_label"], cfg=cfg,
+                session_id=session_id, patient_id=person_id,
+            )
             res["source_label"] = item["source_label"]
             uploads.append(res)
         except Exception as exc:
