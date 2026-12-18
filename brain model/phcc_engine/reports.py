@@ -230,6 +230,9 @@ def render(r, audience, summary=None):
         if audience == "doctor":
             body += "<details><summary>All scores</summary>" + ul([f"{e(k)}: {v:g}" for k, v in f["all_scores"]]) + "</details>"
         body += why(f["explanation"], audience)
+    for p in (r.get("pending_images") or {}).values():
+        body += f"<h3>{NAMES.get(p['model'], p['model'])}</h3>" + image(p)
+        body += "<p><i>Image uploaded and queued for AI model analysis (status: pending). A clinician will review it.</i></p>"
     out.append(card("Examinations", body))
     if not plain:
         hist = r.get("history") or []

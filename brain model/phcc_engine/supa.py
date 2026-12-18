@@ -147,7 +147,7 @@ def fetch_case(base, hours=48, client=None, cache="images", now=None):
                     target_pid = pid
                 break
 
-    newest, notes = {}, []
+    newest, notes, pending_jobs = {}, [], {}
     for job in jobs:  # newest first
         if target_pid:
             jpid = _job_person_id(job)
@@ -174,6 +174,8 @@ def fetch_case(base, hours=48, client=None, cache="images", now=None):
         if name in MODELS and name not in newest and job.get("status") in ("pending", "failed", "error") \
                 and now - parse_ts(job["created_at"]) <= timedelta(hours=hours):
             notes.append(f"{name}: latest job is {job['status']}" + (" - " + job["error_message"] if job.get("error_message") else ""))
+            if job.get("status") == "pending" and name not in pending_jobs:
+                pending_jobs[name] = job
     results = {}
     Path(cache).mkdir(exist_ok=True)
     for name, job in newest.items():
@@ -182,7 +184,8 @@ def fetch_case(base, hours=48, client=None, cache="images", now=None):
             notes.append(f"{name}: completed job has no readable scores")
             continue
         entry = {"scores": scores, "partial": partial,
-                 "source": {"model": job.get("model_name"), "job": job["id"], "processed_at": job.get("processed_at")}}
+                 "source": {"model": job.get("model_name"), "job": job["id"],
+                            "processed_at": job.get("processed_at"), "created_at": job.get("created_at")}}
         if partial:
             notes.append(f"{name}: only detected labels are stored; their score is the job's overall confidence")
         if job.get("image_path"):
@@ -194,10 +197,22 @@ def fetch_case(base, hours=48, client=None, cache="images", now=None):
             except RuntimeError as err:
                 notes.append(f"{name}: image download failed ({err})")
         results[name] = entry
+    pending_images = {}
+    for name, job in pending_jobs.items():
+        if job.get("image_path"):
+            try:
+                data = client.download(job["image_path"])
+                file = Path(cache) / (job["id"] + extension(job["image_path"], data))
+                file.write_bytes(data)
+                pending_images[name] = {"model": name, "image": str(file), "status": "pending",
+                                        "job": job["id"], "created_at": job.get("created_at")}
+            except RuntimeError:
+                pass
     meta = next((j.get("metadata") or {} for j in newest.values() if isinstance(j.get("metadata"), dict)), {})
-    case = {**base, "results": results, "notes": notes, "_explicit_patient_id": explicit_pid}
-    if newest:
-        case["anchor"] = max(parse_ts(j["created_at"]) for j in newest.values()).isoformat()
-        case["exam_date"] = max(parse_ts(j["created_at"]) for j in newest.values()).date().isoformat()
+    case = {**base, "results": results, "pending_images": pending_images, "notes": notes, "_explicit_patient_id": explicit_pid}
+    all_jobs = list(newest.values()) + list(pending_jobs.values())
+    if all_jobs:
+        case["anchor"] = max(parse_ts(j["created_at"]) for j in all_jobs).isoformat()
+        case["exam_date"] = max(parse_ts(j["created_at"]) for j in all_jobs).date().isoformat()
     case["patient_id"] = (target_pid if explicit_pid else None) or meta.get("patient_id") or base.get("patient_id") or "UNKNOWN"
     return case

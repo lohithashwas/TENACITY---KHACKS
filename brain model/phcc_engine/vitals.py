@@ -127,6 +127,22 @@ def add_patient_data(case, window=120):
             out["patient_id"] = talk["patient_id"]
         out["consultation"] = {"symptoms": talk["categories"],
                                "factors": {"allergy": True} if "allergy" in talk["categories"] else {}}
+        # Filter out unrelated earlier exams from the same person_id when the current interview specifies exams
+        exam_to_models = {
+            "eye": ("external_eye", "retina"),
+            "oral": ("tongue",),
+            "tongue": ("tongue",),
+            "wound": ("wound_injury",),
+            "pain_area": ("wound_injury",),
+            "burn": ("burn_injury",),
+            "allergy": ("skin",),
+            "skin": ("skin",),
+        }
+        expected = {m for ex in (talk.get("exams") or []) for m in exam_to_models.get(ex, ())}
+        if expected:
+            out["results"] = {k: v for k, v in (out.get("results") or {}).items() if k in expected}
+            if out.get("pending_images"):
+                out["pending_images"] = {k: v for k, v in out["pending_images"].items() if k in expected}
     if target_pid:
         out["patient_id"] = target_pid
     elif not out.get("patient_id"):
@@ -169,19 +185,22 @@ def save_report_to_supabase(record, report_htmls):
     }
     if key.startswith("eyJ"):
         headers["Authorization"] = "Bearer " + key
-    try:
-        req = urllib.request.Request(
-            f"{url}/rest/v1/{urllib.parse.quote(table, safe='')}",
-            data=json.dumps(payload, default=str).encode("utf-8"),
-            headers=headers,
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=30) as reply:
-            rows = json.load(reply)
-            return {"status": "saved", "table": table, "row": rows[0] if rows else {}}
-    except urllib.error.HTTPError as err:
-        msg = err.read().decode("utf-8", errors="ignore")
-        err.close()
-        return {"status": "failed", "table": table, "error": f"HTTP {err.code}: {msg[:200]}"}
-    except urllib.error.URLError as err:
-        return {"status": "failed", "table": table, "error": str(err.reason)}
+    for attempt in range(2):
+        try:
+            req = urllib.request.Request(
+                f"{url}/rest/v1/{urllib.parse.quote(table, safe='')}",
+                data=json.dumps(payload, default=str).encode("utf-8"),
+                headers=headers,
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=30) as reply:
+                rows = json.load(reply)
+                return {"status": "saved", "table": table, "row": rows[0] if rows else {}}
+        except urllib.error.HTTPError as err:
+            msg = err.read().decode("utf-8", errors="ignore")
+            err.close()
+            return {"status": "failed", "table": table, "error": f"HTTP {err.code}: {msg[:200]}"}
+        except (urllib.error.URLError, OSError) as err:
+            if attempt == 0:
+                continue
+            return {"status": "failed", "table": table, "error": str(getattr(err, "reason", err))}
