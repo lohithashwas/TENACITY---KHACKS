@@ -27,7 +27,12 @@ def validate(case):
     for key in ("patient_id", "exam_date"):
         if not case.get(key):
             raise ValueError(f"missing {key}")
-    if "results" not in case or (not case["results"] and not case.get("pending_images")):
+    if "results" not in case or (
+        not case["results"]
+        and not case.get("pending_images")
+        and not case.get("interview")
+        and not case.get("vitals")
+    ):
         raise ValueError("missing results")
     date.fromisoformat(case["exam_date"])
     for model, result in case["results"].items():

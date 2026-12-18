@@ -147,6 +147,8 @@ def add_patient_data(case, window=120):
         out["patient_id"] = target_pid
     elif not out.get("patient_id"):
         out["patient_id"] = "UNKNOWN"
+    if not out.get("exam_date"):
+        out["exam_date"] = anchor.date().isoformat()
     return out
 
 
