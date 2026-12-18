@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "test": "npm run test:session && npm run test:history && npm run test:voice && npm run test:campus && npm run test:care && npm run test:config",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -11,6 +12,7 @@
     "test:voice": "node tests/test-browser-speech.mjs && node tests/test-voice-flow.mjs && node tests/test-voice-navigation.mjs && node tests/test-voice-keywords.mjs",
     "test:campus": "node --test tests/campus-preview.test.mjs",
     "test:care": "node --test tests/intake.test.mjs && node tests/test-care-intent.mjs",
+    "test:config": "node --test tests/api-config.test.mjs",
     "predev": "node scripts/prepare-speech-assets.mjs",
     "prebuild": "node scripts/prepare-speech-assets.mjs"
   },

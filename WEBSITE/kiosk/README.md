@@ -144,3 +144,24 @@ provider directory and browser-local prescription attachments. Requests are
 saved on the device and require direct provider confirmation; the interface
 does not make purchases, transmit prescriptions or confirm service availability.
 Run `npm run test:care` for intake validation and care-intent parsing checks.
+
+## Connecting and validating the frontend
+
+Copy `.env.example` to `.env.local` and optionally set `KIOSK_API_ORIGIN` to the
+existing MEDIKET API origin. See [API connections](./API.md) for endpoint
+contracts, preview behaviour and the distinction from the medication follow-up
+backend. Local environment files and generated speech assets are ignored by Git.
+
+```sh
+npm ci
+npm test
+npm run build
+npm start
+```
+
+The frontend routes cover the kiosk home, account access, patient dashboard,
+guided screening, intake, vital history, nearby care, appointments, messaging,
+clinician workspaces and operations monitoring. Device feeds, verified identity,
+clinical allocation, emergency dispatch and external communications require
+their existing backend integrations. No backend deployment is performed by
+building or publishing this folder.
