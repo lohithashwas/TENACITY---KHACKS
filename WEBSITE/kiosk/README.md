@@ -103,3 +103,16 @@ or assistant service calls require separately provided backend APIs.
 
 Run `npm run test:voice` for mocked browser voice selection, answer parsing,
 navigation intent, negation and ambiguous-choice checks.
+
+## Operations dashboard
+
+`/admin` brings together demand charts, a facility heatmap, clinician capacity,
+patient queues, emergency coordination and device telemetry. `/doctor/autocare`
+provides the clinician consultation interface. The dashboard expects the
+allocation service's `/api/autocare` JSON/SSE contract and the independent
+`/api/sensor-health` feed. No allocation engine, doctor registry, Firebase
+credential, emergency dispatcher or API route handler is included here.
+
+The map uses Leaflet with OpenStreetMap attribution. Geographic markers require
+verified coordinates from the data source. API failures are reported as
+unavailable; browser sign-in does not authorise production clinical actions.
