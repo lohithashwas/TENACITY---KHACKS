@@ -79,6 +79,19 @@ def test_knee_pain_routes_to_pain_area(tmp_path):
     assert snap["recommended_exams"] == ["pain_area"]
 
 
+def test_burn_asks_when_and_how_and_routes_to_burn(tmp_path):
+    cfg = Config(capture_dir=tmp_path / "results", interview_dir=tmp_path / "interviews")
+    sess = interview.InterviewSession(cfg, language="en")
+    snap = sess.submit_answer("Burn", source="choice", choice_id="c_burn")
+    assert snap["current_question"]["id"] == "burn_when"
+    snap = sess.submit_answer("Just now / Today", source="choice", choice_id="bw1")
+    assert snap["current_question"]["id"] == "burn_how"
+    snap = sess.submit_answer("Hot water, steam or oil", source="choice", choice_id="bh1")
+    assert snap["status"] == "ready"
+    assert snap["triage_reason"] == "burn_care"
+    assert snap["recommended_exams"] == ["burn"]
+
+
 def test_symptom_modules_have_2_to_3_relevant_questions_with_none_option():
     for mod in interview.SYMPTOM_MODULES:
         qs = mod["questions"]

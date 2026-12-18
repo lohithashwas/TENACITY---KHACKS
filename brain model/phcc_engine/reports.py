@@ -76,12 +76,12 @@ def condition_banner(r, audience):
         crit = r.get("critical_conclusion") or {}
         reasons = ul([e(x) for x in crit.get("critical_reasons", [])])
         obs = ul([e(x) for x in crit.get("observed_summary", [])])
+        supa_url = (os.environ.get("VITALS_URL") or "").strip().rstrip("/")
+        supa_key = (os.environ.get("VITALS_KEY") or "").strip()
+        supa_table = (os.environ.get("REPORTS_TABLE") or "patient_reports").strip()
+        report_id = str(r.get("report_id") or "")
+        cfg_json = json.dumps({"url": supa_url, "key": supa_key, "table": supa_table, "id": report_id})
         if audience == "doctor":
-            supa_url = (os.environ.get("VITALS_URL") or "").strip().rstrip("/")
-            supa_key = (os.environ.get("VITALS_KEY") or "").strip()
-            supa_table = (os.environ.get("REPORTS_TABLE") or "patient_reports").strip()
-            report_id = str(r.get("report_id") or "")
-            cfg_json = json.dumps({"url": supa_url, "key": supa_key, "table": supa_table, "id": report_id})
             return (
                 "<section style='border:2px solid #b3261e;background:#fdeceb'>"
                 "<h2 style='color:#b3261e'>CRITICAL CONDITION — Doctor Verification Required</h2>"
@@ -107,7 +107,9 @@ def condition_banner(r, audience):
                 "const note=(document.getElementById('docNote').value||'').trim();"
                 "const st=document.getElementById('docSaved');"
                 "if(!val && !note){st.style.color='#b3261e';st.textContent='Please select Yes/No or enter a note.';return;}"
-                "localStorage.setItem('phcc_doc_review', JSON.stringify({ok:val,note:note}));"
+                "const rec={ok:val,note:note,ts:Date.now()};"
+                "localStorage.setItem('phcc_doc_review', JSON.stringify(rec));"
+                "if(_SUPA_CFG.id) localStorage.setItem('phcc_doc_review_'+_SUPA_CFG.id, JSON.stringify(rec));"
                 "if(!_SUPA_CFG.url || !_SUPA_CFG.key || !_SUPA_CFG.id){st.style.color='#1b7f4b';st.textContent='Saved locally (Supabase not linked).';return;}"
                 "st.style.color='#4d6b57';st.textContent='Saving to database...';"
                 "const body={doctor_confirmed:val==='yes'?true:(val==='no'?false:null),doctor_note:note};"
@@ -119,6 +121,51 @@ def condition_banner(r, audience):
                 "st.style.color='#1b7f4b';st.textContent='Saved to Supabase database!';"
                 "}catch(err){st.style.color='#b3261e';st.textContent='Network error: '+err.message;}"
                 "}"
+                "</script>"
+                "</section>"
+            )
+        if audience == "patient":
+            return (
+                "<section style='border:2px solid #b3261e;background:#fdeceb'>"
+                "<h2 style='color:#b3261e'>CRITICAL — Immediate Doctor Review Needed</h2>"
+                f"<p>Urgent signs were observed. A full report has been sent for doctor confirmation.</p>{reasons}"
+                "<div id='docSummaryBox' style='margin-top:12px;padding:12px 14px;border-radius:10px;border:1.5px solid #cfe6d8;background:#ffffff'>"
+                "<p style='margin:0 0 4px;font-weight:700;color:#0f5c35'>Doctor Review Summary</p>"
+                "<p id='docSummaryStatus' style='margin:0;color:#4d6b57'>Waiting for doctor confirmation and note...</p>"
+                "<p id='docSummaryNote' style='margin:6px 0 0;display:none'></p>"
+                "</div>"
+                "<script>"
+                f"const _PAT_CFG={cfg_json};"
+                "function _renderDocSummary(confirmed, note){"
+                "const box=document.getElementById('docSummaryBox');"
+                "const st=document.getElementById('docSummaryStatus');"
+                "const nt=document.getElementById('docSummaryNote');"
+                "if(confirmed===null && !note){return;}"
+                "box.style.borderColor='#1b7f4b';box.style.background='#e9f6ef';"
+                "if(confirmed===true){st.style.color='#0f5c35';st.innerHTML='<b>Confirmed by Doctor:</b> The doctor confirmed the AI assessment.';}"
+                "else if(confirmed===false){st.style.color='#b3261e';st.innerHTML='<b>Reviewed by Doctor:</b> The doctor noted a correction to the AI assessment.';}"
+                "else{st.style.color='#0f5c35';st.innerHTML='<b>Doctor Review Added:</b>';}"
+                "if(note){nt.style.display='block';nt.innerHTML='<b>Doctor\\'s Note:</b> '+note.replace(/&/g,'&amp;').replace(/</g,'&lt;');}"
+                "else{nt.style.display='none';}"
+                "}"
+                "function _checkLocalReview(){"
+                "const raw=_PAT_CFG.id ? localStorage.getItem('phcc_doc_review_'+_PAT_CFG.id) : localStorage.getItem('phcc_doc_review');"
+                "if(!raw) return;"
+                "try{const d=JSON.parse(raw);const c=d.ok==='yes'?true:(d.ok==='no'?false:null);_renderDocSummary(c,d.note||'');}catch(e){}"
+                "}"
+                "async function _pollSupaReview(){"
+                "if(!_PAT_CFG.url || !_PAT_CFG.key || !_PAT_CFG.id) return;"
+                "const hdrs={'apikey':_PAT_CFG.key};"
+                "if(_PAT_CFG.key.startsWith('eyJ')) hdrs['Authorization']='Bearer '+_PAT_CFG.key;"
+                "try{"
+                "const r=await fetch(_PAT_CFG.url+'/rest/v1/'+encodeURIComponent(_PAT_CFG.table)+'?id=eq.'+encodeURIComponent(_PAT_CFG.id)+'&select=doctor_confirmed,doctor_note',{headers:hdrs});"
+                "if(!r.ok) return;"
+                "const rows=await r.json();"
+                "if(rows && rows[0]){_renderDocSummary(rows[0].doctor_confirmed, rows[0].doctor_note||'');}"
+                "}catch(e){}"
+                "}"
+                "window.addEventListener('storage', _checkLocalReview);"
+                "_checkLocalReview(); _pollSupaReview(); setInterval(_pollSupaReview, 2000);"
                 "</script>"
                 "</section>"
             )
